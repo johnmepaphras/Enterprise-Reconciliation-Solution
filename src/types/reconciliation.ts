@@ -8,6 +8,30 @@ export interface DataSource {
   type: "database" | "file" | "api" | "sftp";
 }
 
+export interface ExceptionBreakdown {
+  type: string;
+  label: string;
+  count: number;
+  description: string;
+}
+
+export interface JobConfiguration {
+  frequency: string;
+  matchTolerance: string;
+  autoApprove: string;
+  owner: {
+    name: string;
+    initials: string;
+  };
+}
+
+export interface RunHistoryEntry {
+  id: string;
+  status: "success" | "partial" | "failed";
+  timestamp: string;
+  runNumber: number;
+}
+
 export interface ReconciliationJob {
   id: string;
   name: string;
@@ -24,6 +48,12 @@ export interface ReconciliationJob {
   matchedRecords: number | null;
   unmatchedRecords: number | null;
   varianceAmount: number | null;
+  // New fields for enhanced UI
+  sourceACount?: number;
+  sourceBCount?: number;
+  exceptions?: ExceptionBreakdown[];
+  configuration?: JobConfiguration;
+  runHistory?: RunHistoryEntry[];
 }
 
 export interface ReconciliationResult {
