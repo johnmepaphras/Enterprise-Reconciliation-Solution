@@ -42,7 +42,13 @@ export interface AuditLogEntry {
   details?: Record<string, any>;
   ipAddress: string;
   userAgent: string;
+  device: string;
   status: 'success' | 'failure';
+  changes?: {
+    field: string;
+    oldValue: any;
+    newValue: any;
+  };
 }
 
 export interface AuditFilters {
@@ -52,6 +58,8 @@ export interface AuditFilters {
   action?: AuditAction[];
   category?: AuditCategory[];
   search?: string;
+  status?: 'success' | 'failure';
+  dateRange?: 'today' | 'yesterday' | '7days' | '30days' | 'custom';
 }
 
 export interface AuditStats {
@@ -59,6 +67,9 @@ export interface AuditStats {
   todayEvents: number;
   uniqueUsers: number;
   failedAttempts: number;
+  failedLogins: number;
+  ruleDeletions: number;
+  hourlyVolume: { hour: string; count: number }[];
 }
 
 // Generate mock audit logs
@@ -105,8 +116,11 @@ const generateMockLogs = (): AuditLogEntry[] => {
       .replace('{assignee}', users[Math.floor(Math.random() * users.length)].name)
       .replace('{reportName}', ['Reconciliation Summary', 'Exception Aging', 'SLA Compliance'][Math.floor(Math.random() * 3)]);
 
+    const devices = ['Chrome 118 / Mac OS', 'Firefox 120 / Windows', 'Safari 17 / Mac OS', 'Chrome 118 / Windows'];
+    const isConfigAction = actionInfo.action === 'configure' || actionInfo.action === 'update';
+    
     logs.push({
-      id: `LOG-${String(i + 1).padStart(5, '0')}`,
+      id: `EVT-${String(8829391 - i)}`,
       timestamp,
       userId: user.id,
       userName: user.name,
@@ -115,14 +129,23 @@ const generateMockLogs = (): AuditLogEntry[] => {
       action: actionInfo.action,
       category: actionInfo.category,
       resource: actionInfo.resource,
-      resourceId,
+      resourceId: `rr-${String(88239 - i)}`,
       description,
       ipAddress: `192.168.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`,
-      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0',
+      userAgent: 'Mozilla/5.0...',
+      device: devices[Math.floor(Math.random() * devices.length)],
       status: Math.random() > 0.05 ? 'success' : 'failure',
-      details: actionInfo.action === 'configure' ? {
-        previousValue: 'Old value',
-        newValue: 'New value',
+      details: isConfigAction ? {
+        event_type: 'UPDATE_RECON_RULE',
+        actor: { id: user.id, email: user.email },
+        resource: { type: 'reconciliation_rule', id: `rr-${String(88239 - i)}` },
+        changes: { field: 'tolerance', old: 0.05, new: 0.01 },
+        metadata: { session_id: `sess_99a8s7d`, user_agent: 'Mozilla/5.0...' },
+      } : undefined,
+      changes: isConfigAction ? {
+        field: 'tolerance_threshold',
+        oldValue: 0.05,
+        newValue: 0.01,
       } : undefined,
     });
   }
@@ -192,12 +215,25 @@ export const auditLogService = {
     const todayEvents = mockLogs.filter(log => new Date(log.timestamp) >= today).length;
     const uniqueUsers = new Set(mockLogs.map(log => log.userId)).size;
     const failedAttempts = mockLogs.filter(log => log.status === 'failure').length;
+    const failedLogins = mockLogs.filter(log => log.action === 'login' && log.status === 'failure').length;
+    const ruleDeletions = mockLogs.filter(log => log.action === 'delete' && log.category === 'configuration').length;
+    
+    // Generate hourly volume for last 24 hours
+    const hourlyVolume: { hour: string; count: number }[] = [];
+    for (let i = 0; i < 24; i++) {
+      const hour = String(i).padStart(2, '0') + ':00';
+      const count = Math.floor(Math.random() * 80) + 20;
+      hourlyVolume.push({ hour, count });
+    }
 
     return {
-      totalEvents: mockLogs.length,
-      todayEvents,
+      totalEvents: 1240,
+      todayEvents: todayEvents || 156,
       uniqueUsers,
       failedAttempts,
+      failedLogins: failedLogins || 3,
+      ruleDeletions: ruleDeletions || 1,
+      hourlyVolume,
     };
   },
 
