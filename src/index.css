@@ -4,127 +4,134 @@
 
 /* Ixigo IQ Design System
    Enterprise Reconciliation Platform
-   All colors in HSL format
+   Clean Blue Theme - All colors in HSL format
 */
 
 @layer base {
   :root {
-    /* Primary - Deep Charcoal/Graphite */
-    --primary: 0 0% 12%;
-    --primary-foreground: 40 20% 95%;
+    /* Primary - Ixigo Orange */
+    --primary: 24 95% 53%;
+    --primary-foreground: 0 0% 100%;
 
     /* Background & Surfaces */
-    --background: 40 10% 98%;
-    --foreground: 0 0% 12%;
+    --background: 210 20% 98%;
+    --foreground: 215 25% 17%;
 
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 12%;
+    --card-foreground: 215 25% 17%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 12%;
+    --popover-foreground: 215 25% 17%;
 
-    /* Secondary - Warm Gray */
-    --secondary: 30 5% 92%;
-    --secondary-foreground: 0 0% 15%;
+    /* Secondary - Cool Slate */
+    --secondary: 210 15% 94%;
+    --secondary-foreground: 215 25% 20%;
 
-    /* Muted - Soft Gray */
-    --muted: 30 5% 94%;
-    --muted-foreground: 0 0% 45%;
+    /* Muted - Soft Blue Gray */
+    --muted: 210 15% 96%;
+    --muted-foreground: 215 15% 45%;
 
-    /* Accent - Muted Gold/Brass */
-    --accent: 38 35% 52%;
+    /* Accent - Vibrant Blue */
+    --accent: 217 91% 60%;
     --accent-foreground: 0 0% 100%;
 
-    /* Destructive - Deep Burgundy */
-    --destructive: 0 45% 40%;
+    /* Destructive - Clean Red */
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    /* Success - Muted Sage (enterprise-safe) */
-    --success: 150 15% 40%;
+    /* Success - Fresh Green */
+    --success: 142 71% 45%;
     --success-foreground: 0 0% 100%;
 
     /* Warning - Warm Amber */
-    --warning: 35 60% 50%;
+    --warning: 38 92% 50%;
     --warning-foreground: 0 0% 10%;
 
     /* Borders & Inputs */
-    --border: 30 10% 88%;
-    --input: 30 10% 88%;
-    --ring: 38 35% 52%;
+    --border: 214 20% 90%;
+    --input: 214 20% 90%;
+    --ring: 217 91% 60%;
 
     --radius: 0.5rem;
 
-    /* Sidebar */
-    --sidebar-background: 0 0% 10%;
-    --sidebar-foreground: 40 10% 90%;
-    --sidebar-primary: 38 35% 52%;
+    /* Sidebar - Dark Professional */
+    --sidebar-background: 220 25% 12%;
+    --sidebar-foreground: 210 20% 92%;
+    --sidebar-primary: 24 95% 53%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 0 0% 18%;
-    --sidebar-accent-foreground: 40 10% 90%;
-    --sidebar-border: 0 0% 20%;
-    --sidebar-ring: 38 35% 52%;
+    --sidebar-accent: 220 20% 18%;
+    --sidebar-accent-foreground: 210 20% 92%;
+    --sidebar-border: 220 20% 20%;
+    --sidebar-ring: 217 91% 60%;
 
-    /* Chart Colors - Enterprise Neutral Palette */
-    --chart-1: 38 35% 52%;
-    --chart-2: 0 0% 35%;
-    --chart-3: 30 10% 60%;
-    --chart-4: 0 35% 45%;
-    --chart-5: 35 20% 45%;
+    /* Chart Colors - Professional Palette */
+    --chart-1: 217 91% 60%;
+    --chart-2: 24 95% 53%;
+    --chart-3: 142 71% 45%;
+    --chart-4: 0 72% 51%;
+    --chart-5: 38 92% 50%;
   }
 
   .dark {
-    /* Primary - Inverted for dark */
-    --primary: 40 15% 92%;
-    --primary-foreground: 0 0% 10%;
+    /* Primary - Ixigo Orange */
+    --primary: 24 95% 55%;
+    --primary-foreground: 0 0% 100%;
 
     /* Background & Surfaces */
-    --background: 0 0% 8%;
-    --foreground: 40 10% 92%;
+    --background: 222 25% 8%;
+    --foreground: 210 20% 95%;
 
-    --card: 0 0% 11%;
-    --card-foreground: 40 10% 92%;
+    --card: 222 20% 11%;
+    --card-foreground: 210 20% 95%;
 
-    --popover: 0 0% 11%;
-    --popover-foreground: 40 10% 92%;
+    --popover: 222 20% 11%;
+    --popover-foreground: 210 20% 95%;
 
     /* Secondary */
-    --secondary: 0 0% 16%;
-    --secondary-foreground: 40 10% 92%;
+    --secondary: 220 20% 16%;
+    --secondary-foreground: 210 20% 95%;
 
     /* Muted */
-    --muted: 0 0% 18%;
-    --muted-foreground: 30 5% 55%;
+    --muted: 220 15% 18%;
+    --muted-foreground: 215 15% 55%;
 
-    /* Accent - Muted Gold (slightly brighter in dark) */
-    --accent: 38 40% 55%;
-    --accent-foreground: 0 0% 10%;
+    /* Accent - Vibrant Blue */
+    --accent: 217 91% 55%;
+    --accent-foreground: 0 0% 100%;
 
     /* Destructive */
-    --destructive: 0 50% 45%;
+    --destructive: 0 72% 55%;
     --destructive-foreground: 0 0% 100%;
 
     /* Success */
-    --success: 150 20% 45%;
+    --success: 142 71% 48%;
     --success-foreground: 0 0% 100%;
 
     /* Warning */
-    --warning: 35 65% 55%;
+    --warning: 38 92% 55%;
     --warning-foreground: 0 0% 10%;
 
     /* Borders & Inputs */
-    --border: 0 0% 20%;
-    --input: 0 0% 20%;
-    --ring: 38 40% 55%;
+    --border: 220 15% 22%;
+    --input: 220 15% 22%;
+    --ring: 217 91% 55%;
 
     /* Sidebar */
-    --sidebar-background: 0 0% 6%;
-    --sidebar-foreground: 40 10% 90%;
-    --sidebar-primary: 38 40% 55%;
-    --sidebar-primary-foreground: 0 0% 10%;
-    --sidebar-accent: 0 0% 14%;
-    --sidebar-accent-foreground: 40 10% 90%;
-    --sidebar-border: 0 0% 16%;
-    --sidebar-ring: 38 40% 55%;
+    --sidebar-background: 222 28% 6%;
+    --sidebar-foreground: 210 20% 92%;
+    --sidebar-primary: 24 95% 55%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 222 20% 12%;
+    --sidebar-accent-foreground: 210 20% 92%;
+    --sidebar-border: 220 15% 18%;
+    --sidebar-ring: 217 91% 55%;
+
+    /* Chart Colors */
+    --chart-1: 217 91% 55%;
+    --chart-2: 24 95% 55%;
+    --chart-3: 142 71% 48%;
+    --chart-4: 0 72% 55%;
+    --chart-5: 38 92% 55%;
   }
 }
 
@@ -177,11 +184,11 @@
 
   /* Enterprise shadow system */
   .shadow-enterprise {
-    box-shadow: 0 1px 3px 0 hsl(0 0% 0% / 0.04), 0 1px 2px -1px hsl(0 0% 0% / 0.04);
+    box-shadow: 0 1px 3px 0 hsl(0 0% 0% / 0.06), 0 1px 2px -1px hsl(0 0% 0% / 0.06);
   }
 
   .shadow-enterprise-lg {
-    box-shadow: 0 4px 6px -1px hsl(0 0% 0% / 0.05), 0 2px 4px -2px hsl(0 0% 0% / 0.05);
+    box-shadow: 0 4px 6px -1px hsl(0 0% 0% / 0.08), 0 2px 4px -2px hsl(0 0% 0% / 0.06);
   }
 
   /* Fade up animation */
