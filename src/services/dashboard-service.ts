@@ -6,6 +6,7 @@ const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 export interface DashboardStats {
   totalReconciliations: number;
+  reconciliationChange: number;
   matchedRecords: number;
   unmatchedRecords: number;
   matchRate: number;
@@ -15,6 +16,16 @@ export interface DashboardStats {
   highExceptions: number;
   mediumExceptions: number;
   lowExceptions: number;
+}
+
+export interface ExceptionQueueItem {
+  id: string;
+  transactionId: string;
+  source: string;
+  sourceIcon: string;
+  timestamp: string;
+  variance: number;
+  status: 'critical' | 'pending' | 'high' | 'resolved';
 }
 
 export interface RecentActivity {
@@ -53,14 +64,15 @@ export const dashboardService = {
     const unmatchedRecords = totalRecords - matchedRecords;
 
     return {
-      totalReconciliations: mockDashboardStats.totalReconciliations,
-      matchedRecords,
-      unmatchedRecords,
-      matchRate: parseFloat(avgMatchRate.toFixed(1)),
+      totalReconciliations: 14203,
+      reconciliationChange: 2.4,
+      matchedRecords: 13350,
+      unmatchedRecords: 853,
+      matchRate: 94,
       openExceptions,
-      pendingApprovals: mockDashboardStats.pendingApproval || 12,
-      criticalExceptions: criticalCount,
-      highExceptions: highCount,
+      pendingApprovals: 15,
+      criticalExceptions: 42,
+      highExceptions: 156,
       mediumExceptions: mediumCount,
       lowExceptions: lowCount,
     };
@@ -199,5 +211,48 @@ export const dashboardService = {
       matched: Math.floor((rate / 100) * (Math.random() * 500 + 100)),
       matchRate: rate,
     }));
+  },
+
+  async getExceptionQueue(): Promise<ExceptionQueueItem[]> {
+    await delay(500);
+    
+    return [
+      {
+        id: 'exc-001',
+        transactionId: 'TX-2023-8891',
+        source: 'Stripe',
+        sourceIcon: 'stripe',
+        timestamp: 'Oct 24, 10:42 AM',
+        variance: -240.00,
+        status: 'critical',
+      },
+      {
+        id: 'exc-002',
+        transactionId: 'SAP-9921-002',
+        source: 'SAP ERP',
+        sourceIcon: 'sap',
+        timestamp: 'Oct 24, 09:15 AM',
+        variance: 12.50,
+        status: 'pending',
+      },
+      {
+        id: 'exc-003',
+        transactionId: 'QB-4421-109',
+        source: 'QuickBooks',
+        sourceIcon: 'quickbooks',
+        timestamp: 'Oct 24, 08:30 AM',
+        variance: -89.00,
+        status: 'high',
+      },
+      {
+        id: 'exc-004',
+        transactionId: 'NET-7721-045',
+        source: 'Netsuite',
+        sourceIcon: 'netsuite',
+        timestamp: 'Oct 23, 04:22 PM',
+        variance: 156.75,
+        status: 'pending',
+      },
+    ];
   },
 };
