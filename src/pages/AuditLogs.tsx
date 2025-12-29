@@ -1,8 +1,36 @@
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
-import { ClipboardList } from "lucide-react";
+import { ClipboardList, ShieldX } from "lucide-react";
+import { usePermissions } from "@/hooks/use-auth";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function AuditLogs() {
+  const permissions = usePermissions();
+
+  if (!permissions.canAccessAuditLogs) {
+    return (
+      <AppLayout>
+        <div className="p-6 space-y-6">
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight">Audit Logs</h1>
+            <p className="text-muted-foreground mt-1">
+              View system activity and user action history.
+            </p>
+          </div>
+
+          <Alert variant="destructive" className="max-w-lg">
+            <ShieldX className="h-4 w-4" />
+            <AlertTitle>Access Restricted</AlertTitle>
+            <AlertDescription>
+              You don't have permission to access Audit Logs. 
+              This feature is available to Admin and Manager roles only.
+            </AlertDescription>
+          </Alert>
+        </div>
+      </AppLayout>
+    );
+  }
+
   return (
     <AppLayout>
       <div className="p-6 space-y-6">

@@ -30,40 +30,115 @@ export interface AuthContextType extends AuthState {
   clearError: () => void;
 }
 
-// Role permission mapping
+// Comprehensive role permission mapping
 export const rolePermissions: Record<UserRole, {
-  canManageReconciliations: boolean;
-  canApprove: boolean;
+  // Navigation Access
+  canAccessDashboard: boolean;
+  canAccessReconciliations: boolean;
+  canAccessExceptions: boolean;
+  canAccessApprovals: boolean;
+  canAccessReports: boolean;
+  canAccessConfiguration: boolean;
+  canAccessAuditLogs: boolean;
+  
+  // Action Permissions
+  canCreateReconciliation: boolean;
+  canRunReconciliation: boolean;
+  canManageExceptions: boolean;
+  canAssignExceptions: boolean;
+  canResolveExceptions: boolean;
+  canApproveExceptions: boolean;
+  canCloseExceptions: boolean;
+  canApproveReconciliations: boolean;
   canConfigureRules: boolean;
-  canViewAuditLogs: boolean;
-  canExport: boolean;
+  canManageUsers: boolean;
+  canExportData: boolean;
+  
+  // UI Modifiers
+  isReadOnly: boolean;
 }> = {
   admin: {
-    canManageReconciliations: true,
-    canApprove: true,
+    canAccessDashboard: true,
+    canAccessReconciliations: true,
+    canAccessExceptions: true,
+    canAccessApprovals: true,
+    canAccessReports: true,
+    canAccessConfiguration: true,
+    canAccessAuditLogs: true,
+    canCreateReconciliation: true,
+    canRunReconciliation: true,
+    canManageExceptions: true,
+    canAssignExceptions: true,
+    canResolveExceptions: true,
+    canApproveExceptions: true,
+    canCloseExceptions: true,
+    canApproveReconciliations: true,
     canConfigureRules: true,
-    canViewAuditLogs: true,
-    canExport: true,
+    canManageUsers: true,
+    canExportData: true,
+    isReadOnly: false,
   },
   manager: {
-    canManageReconciliations: true,
-    canApprove: true,
+    canAccessDashboard: true,
+    canAccessReconciliations: true,
+    canAccessExceptions: true,
+    canAccessApprovals: true,
+    canAccessReports: true,
+    canAccessConfiguration: false,
+    canAccessAuditLogs: true,
+    canCreateReconciliation: true,
+    canRunReconciliation: true,
+    canManageExceptions: true,
+    canAssignExceptions: true,
+    canResolveExceptions: true,
+    canApproveExceptions: true,
+    canCloseExceptions: true,
+    canApproveReconciliations: true,
     canConfigureRules: false,
-    canViewAuditLogs: true,
-    canExport: true,
+    canManageUsers: false,
+    canExportData: true,
+    isReadOnly: false,
   },
   analyst: {
-    canManageReconciliations: true,
-    canApprove: false,
+    canAccessDashboard: true,
+    canAccessReconciliations: true,
+    canAccessExceptions: true,
+    canAccessApprovals: false,
+    canAccessReports: true,
+    canAccessConfiguration: false,
+    canAccessAuditLogs: false,
+    canCreateReconciliation: false,
+    canRunReconciliation: true,
+    canManageExceptions: true,
+    canAssignExceptions: false,
+    canResolveExceptions: true,
+    canApproveExceptions: false,
+    canCloseExceptions: false,
+    canApproveReconciliations: false,
     canConfigureRules: false,
-    canViewAuditLogs: false,
-    canExport: true,
+    canManageUsers: false,
+    canExportData: true,
+    isReadOnly: false,
   },
   viewer: {
-    canManageReconciliations: false,
-    canApprove: false,
+    canAccessDashboard: true,
+    canAccessReconciliations: true,
+    canAccessExceptions: true,
+    canAccessApprovals: false,
+    canAccessReports: true,
+    canAccessConfiguration: false,
+    canAccessAuditLogs: false,
+    canCreateReconciliation: false,
+    canRunReconciliation: false,
+    canManageExceptions: false,
+    canAssignExceptions: false,
+    canResolveExceptions: false,
+    canApproveExceptions: false,
+    canCloseExceptions: false,
+    canApproveReconciliations: false,
     canConfigureRules: false,
-    canViewAuditLogs: false,
-    canExport: false,
+    canManageUsers: false,
+    canExportData: false,
+    isReadOnly: true,
   },
 };
