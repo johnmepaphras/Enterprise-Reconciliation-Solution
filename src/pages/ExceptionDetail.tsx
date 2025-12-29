@@ -51,10 +51,12 @@ const severityConfig: Record<ExceptionSeverity, string> = {
 };
 
 const statusConfig: Record<ExceptionStatus, string> = {
-  open: "bg-accent/15 text-accent-foreground border-accent/30",
+  new: "bg-accent/15 text-accent-foreground border-accent/30",
+  assigned: "bg-muted text-muted-foreground border-border",
   in_progress: "bg-warning/15 text-warning border-warning/30",
   resolved: "bg-success/15 text-success border-success/30",
-  escalated: "bg-destructive/15 text-destructive border-destructive/30",
+  approved: "bg-success/15 text-success border-success/30",
+  closed: "bg-muted text-muted-foreground border-border",
 };
 
 export default function ExceptionDetail() {
