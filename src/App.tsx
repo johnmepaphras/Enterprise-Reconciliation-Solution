@@ -10,6 +10,7 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Reconciliations from "./pages/Reconciliations";
 import ReconciliationDetail from "./pages/ReconciliationDetail";
+import NewReconciliationJob from "./pages/NewReconciliationJob";
 import Exceptions from "./pages/Exceptions";
 import ExceptionDetail from "./pages/ExceptionDetail";
 import Approvals from "./pages/Approvals";
@@ -46,6 +47,14 @@ const App = () => (
                 element={
                   <ProtectedRoute>
                     <Reconciliations />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/reconciliations/new"
+                element={
+                  <ProtectedRoute>
+                    <NewReconciliationJob />
                   </ProtectedRoute>
                 }
               />
