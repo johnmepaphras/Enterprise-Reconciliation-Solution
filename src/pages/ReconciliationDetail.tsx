@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,21 +19,13 @@ import {
   Loader2, 
   CheckCircle2, 
   XCircle, 
-  AlertTriangle,
-  Clock,
   TrendingUp,
-  TrendingDown
+  TrendingDown,
+  RefreshCw,
 } from "lucide-react";
-import { 
-  ReconciliationJob, 
-  ReconciliationResult, 
-  ReconciliationStatus,
-  MatchedRecord,
-  UnmatchedRecord,
-  VarianceRecord
-} from "@/types/reconciliation";
+import { ReconciliationStatus } from "@/types/reconciliation";
 import { reconciliationService } from "@/services/reconciliation-service";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import { format } from "date-fns";
 
 const statusConfig: Record<ReconciliationStatus, { label: string; className: string; icon: React.ReactNode }> = {
@@ -46,57 +38,54 @@ const statusConfig: Record<ReconciliationStatus, { label: string; className: str
 export default function ReconciliationDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { toast } = useToast();
-  
-  const [job, setJob] = useState<ReconciliationJob | null>(null);
-  const [result, setResult] = useState<ReconciliationResult | null>(null);
-  const [matchedRecords, setMatchedRecords] = useState<MatchedRecord[]>([]);
-  const [unmatchedRecords, setUnmatchedRecords] = useState<UnmatchedRecord[]>([]);
-  const [varianceRecords, setVarianceRecords] = useState<VarianceRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [running, setRunning] = useState(false);
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    if (id) loadData();
-  }, [id]);
+  const { data: job, isLoading: jobLoading } = useQuery({
+    queryKey: ['reconciliation-job', id],
+    queryFn: () => reconciliationService.getJobById(id!),
+    enabled: !!id,
+  });
 
-  const loadData = async () => {
-    if (!id) return;
-    setLoading(true);
-    try {
-      const [jobData, resultData, matched, unmatched, variances] = await Promise.all([
-        reconciliationService.getJobById(id),
-        reconciliationService.getJobResult(id),
-        reconciliationService.getMatchedRecords(id),
-        reconciliationService.getUnmatchedRecords(id),
-        reconciliationService.getVarianceRecords(id),
-      ]);
-      setJob(jobData);
-      setResult(resultData);
-      setMatchedRecords(matched);
-      setUnmatchedRecords(unmatched);
-      setVarianceRecords(variances);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: result } = useQuery({
+    queryKey: ['reconciliation-result', id],
+    queryFn: () => reconciliationService.getJobResult(id!),
+    enabled: !!id,
+  });
 
-  const handleRun = async () => {
-    if (!job) return;
-    setRunning(true);
-    try {
-      const response = await reconciliationService.runJob(job.id);
-      toast({ title: response.success ? "Success" : "Error", description: response.message });
-    } finally {
-      setRunning(false);
-    }
-  };
+  const { data: matchedRecords } = useQuery({
+    queryKey: ['matched-records', id],
+    queryFn: () => reconciliationService.getMatchedRecords(id!),
+    enabled: !!id,
+  });
+
+  const { data: unmatchedRecords } = useQuery({
+    queryKey: ['unmatched-records', id],
+    queryFn: () => reconciliationService.getUnmatchedRecords(id!),
+    enabled: !!id,
+  });
+
+  const { data: varianceRecords } = useQuery({
+    queryKey: ['variance-records', id],
+    queryFn: () => reconciliationService.getVarianceRecords(id!),
+    enabled: !!id,
+  });
+
+  const runJobMutation = useMutation({
+    mutationFn: () => reconciliationService.runJob(job!.id),
+    onSuccess: (result) => {
+      toast.success(result.message);
+      queryClient.invalidateQueries({ queryKey: ['reconciliation-job', id] });
+    },
+    onError: () => {
+      toast.error("Failed to run job");
+    },
+  });
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
+    return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(amount);
   };
 
-  if (loading) {
+  if (jobLoading) {
     return (
       <AppLayout>
         <div className="flex items-center justify-center h-96">
@@ -126,7 +115,7 @@ export default function ReconciliationDetail() {
 
   return (
     <AppLayout>
-      <div className="p-6 space-y-6">
+      <div className="p-6 space-y-6 animate-fade-up">
         {/* Header */}
         <div className="flex items-start justify-between">
           <div className="space-y-1">
@@ -143,10 +132,26 @@ export default function ReconciliationDetail() {
             </div>
             <p className="text-muted-foreground">{job.description}</p>
           </div>
-          <Button onClick={handleRun} disabled={job.status === "running" || running}>
-            {running ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Play className="h-4 w-4 mr-2" />}
-            Run Now
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button 
+              variant="outline"
+              onClick={() => queryClient.invalidateQueries({ queryKey: ['reconciliation-job', id] })}
+            >
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Refresh
+            </Button>
+            <Button 
+              onClick={() => runJobMutation.mutate()} 
+              disabled={job.status === "running" || runJobMutation.isPending}
+            >
+              {runJobMutation.isPending ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Play className="h-4 w-4 mr-2" />
+              )}
+              Run Now
+            </Button>
+          </div>
         </div>
 
         {/* Summary Metrics */}
@@ -242,7 +247,7 @@ export default function ReconciliationDetail() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {matchedRecords.map((record) => (
+                      {matchedRecords?.map((record) => (
                         <TableRow key={record.id}>
                           <TableCell className="font-mono text-sm">{record.sourceId}</TableCell>
                           <TableCell className="font-mono text-sm">{record.targetId}</TableCell>
@@ -279,7 +284,7 @@ export default function ReconciliationDetail() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {unmatchedRecords.map((record) => (
+                      {unmatchedRecords?.map((record) => (
                         <TableRow key={record.id}>
                           <TableCell className="font-mono text-sm">{record.recordId}</TableCell>
                           <TableCell>
@@ -312,7 +317,7 @@ export default function ReconciliationDetail() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {varianceRecords.map((record) => (
+                      {varianceRecords?.map((record) => (
                         <TableRow key={record.id}>
                           <TableCell className="font-mono text-sm">{record.sourceId}</TableCell>
                           <TableCell className="font-mono text-sm">{record.targetId}</TableCell>

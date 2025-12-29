@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -26,10 +27,9 @@ import {
   AlertTriangle,
   User,
   Clock,
-  Filter
+  RefreshCw,
 } from "lucide-react";
 import { 
-  Exception, 
   ExceptionStatus, 
   ExceptionSeverity,
   exceptionTypeLabels,
@@ -47,7 +47,7 @@ const severityConfig: Record<ExceptionSeverity, string> = {
 };
 
 const statusConfig: Record<ExceptionStatus, string> = {
-  open: "bg-accent/15 text-accent border-accent/30",
+  open: "bg-accent/15 text-accent-foreground border-accent/30",
   in_progress: "bg-warning/15 text-warning border-warning/30",
   resolved: "bg-success/15 text-success border-success/30",
   escalated: "bg-destructive/15 text-destructive border-destructive/30",
@@ -55,55 +55,43 @@ const statusConfig: Record<ExceptionStatus, string> = {
 
 export default function Exceptions() {
   const navigate = useNavigate();
-  const [exceptions, setExceptions] = useState<Exception[]>([]);
-  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [severityFilter, setSeverityFilter] = useState<string>("all");
-  const [stats, setStats] = useState<{
-    total: number;
-    open: number;
-    inProgress: number;
-    resolved: number;
-    escalated: number;
-    bySeverity: Record<string, number>;
-  } | null>(null);
 
-  useEffect(() => {
-    loadData();
-  }, [statusFilter, severityFilter, searchQuery]);
+  const { data: exceptions, isLoading: exceptionsLoading, refetch } = useQuery({
+    queryKey: ['exceptions', statusFilter, severityFilter, searchQuery],
+    queryFn: () => exceptionService.getExceptions({
+      status: statusFilter !== "all" ? [statusFilter as ExceptionStatus] : undefined,
+      severity: severityFilter !== "all" ? [severityFilter as ExceptionSeverity] : undefined,
+      search: searchQuery || undefined,
+    }),
+  });
 
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      const [exceptionsData, statsData] = await Promise.all([
-        exceptionService.getExceptions({
-          status: statusFilter !== "all" ? [statusFilter as ExceptionStatus] : undefined,
-          severity: severityFilter !== "all" ? [severityFilter as ExceptionSeverity] : undefined,
-          search: searchQuery || undefined,
-        }),
-        exceptionService.getExceptionStats(),
-      ]);
-      setExceptions(exceptionsData);
-      setStats(statsData);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: stats } = useQuery({
+    queryKey: ['exception-stats'],
+    queryFn: () => exceptionService.getExceptionStats(),
+  });
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
+    return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(amount);
   };
 
   return (
     <AppLayout>
-      <div className="p-6 space-y-6">
+      <div className="p-6 space-y-6 animate-fade-up">
         {/* Header */}
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Exceptions</h1>
-          <p className="text-muted-foreground mt-1">
-            Review and resolve data exceptions and mismatches.
-          </p>
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight">Exceptions</h1>
+            <p className="text-muted-foreground mt-1">
+              Review and resolve data exceptions and mismatches.
+            </p>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => refetch()}>
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Refresh
+          </Button>
         </div>
 
         {/* Stats Cards */}
@@ -122,7 +110,7 @@ export default function Exceptions() {
                 <CardTitle className="text-sm font-medium text-muted-foreground">Open</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-bold text-accent">{stats.open}</p>
+                <p className="text-2xl font-bold text-accent-foreground">{stats.open}</p>
               </CardContent>
             </Card>
             <Card>
@@ -199,14 +187,19 @@ export default function Exceptions() {
             <CardTitle className="text-lg flex items-center gap-2">
               <AlertTriangle className="h-5 w-5" />
               Exception Queue
+              {exceptions && (
+                <Badge variant="outline" className="ml-2">
+                  {exceptions.length} exceptions
+                </Badge>
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {loading ? (
+            {exceptionsLoading ? (
               <div className="flex items-center justify-center py-12">
                 <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
               </div>
-            ) : exceptions.length === 0 ? (
+            ) : !exceptions || exceptions.length === 0 ? (
               <div className="text-center py-12 text-muted-foreground">
                 No exceptions found.
               </div>

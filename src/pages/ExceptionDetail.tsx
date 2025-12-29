@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -26,9 +27,6 @@ import {
   FileText
 } from "lucide-react";
 import { 
-  Exception, 
-  ExceptionComment,
-  ExceptionAuditLog,
   exceptionTypeLabels,
   exceptionSeverityLabels,
   exceptionStatusLabels,
@@ -36,10 +34,10 @@ import {
   ExceptionStatus
 } from "@/types/exception";
 import { exceptionService } from "@/services/exception-service";
+import { userService } from "@/services/user-service";
 import { useAuth } from "@/hooks/use-auth";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import { format } from "date-fns";
-import { mockUsersList } from "@/data/mock-users";
 
 const severityConfig: Record<ExceptionSeverity, string> = {
   low: "bg-muted text-muted-foreground",
@@ -49,7 +47,7 @@ const severityConfig: Record<ExceptionSeverity, string> = {
 };
 
 const statusConfig: Record<ExceptionStatus, string> = {
-  open: "bg-accent/15 text-accent border-accent/30",
+  open: "bg-accent/15 text-accent-foreground border-accent/30",
   in_progress: "bg-warning/15 text-warning border-warning/30",
   resolved: "bg-success/15 text-success border-success/30",
   escalated: "bg-destructive/15 text-destructive border-destructive/30",
@@ -59,81 +57,78 @@ export default function ExceptionDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { toast } = useToast();
-  
-  const [exception, setException] = useState<Exception | null>(null);
-  const [comments, setComments] = useState<ExceptionComment[]>([]);
-  const [auditLog, setAuditLog] = useState<ExceptionAuditLog[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [newComment, setNewComment] = useState("");
-  const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (id) loadData();
-  }, [id]);
+  const { data: exception, isLoading: exceptionLoading } = useQuery({
+    queryKey: ['exception', id],
+    queryFn: () => exceptionService.getExceptionById(id!),
+    enabled: !!id,
+  });
 
-  const loadData = async () => {
-    if (!id) return;
-    setLoading(true);
-    try {
-      const [excData, commentsData, auditData] = await Promise.all([
-        exceptionService.getExceptionById(id),
-        exceptionService.getExceptionComments(id),
-        exceptionService.getExceptionAuditLog(id),
-      ]);
-      setException(excData);
-      setComments(commentsData);
-      setAuditLog(auditData);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: comments } = useQuery({
+    queryKey: ['exception-comments', id],
+    queryFn: () => exceptionService.getExceptionComments(id!),
+    enabled: !!id,
+  });
 
-  const handleAddComment = async () => {
-    if (!newComment.trim() || !exception || !user) return;
-    setSubmitting(true);
-    try {
-      const comment = await exceptionService.addComment(
-        exception.id,
-        newComment,
-        user.id,
-        user.name
-      );
-      setComments([comment, ...comments]);
+  const { data: auditLog } = useQuery({
+    queryKey: ['exception-audit', id],
+    queryFn: () => exceptionService.getExceptionAuditLog(id!),
+    enabled: !!id,
+  });
+
+  const { data: users } = useQuery({
+    queryKey: ['analysts'],
+    queryFn: () => userService.getAnalysts(),
+  });
+
+  const addCommentMutation = useMutation({
+    mutationFn: (content: string) => 
+      exceptionService.addComment(id!, content, user!.id, user!.name),
+    onSuccess: () => {
+      toast.success("Comment added");
       setNewComment("");
-      toast({ title: "Comment added" });
-    } finally {
-      setSubmitting(false);
-    }
-  };
+      queryClient.invalidateQueries({ queryKey: ['exception-comments', id] });
+    },
+    onError: () => {
+      toast.error("Failed to add comment");
+    },
+  });
 
-  const handleResolve = async () => {
-    if (!exception) return;
-    setSubmitting(true);
-    try {
-      await exceptionService.resolveException(exception.id);
-      toast({ title: "Exception resolved" });
-      loadData();
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const resolveMutation = useMutation({
+    mutationFn: () => exceptionService.resolveException(id!),
+    onSuccess: () => {
+      toast.success("Exception resolved");
+      queryClient.invalidateQueries({ queryKey: ['exception', id] });
+      queryClient.invalidateQueries({ queryKey: ['exception-audit', id] });
+    },
+    onError: () => {
+      toast.error("Failed to resolve exception");
+    },
+  });
 
-  const handleAssign = async (ownerId: string) => {
-    if (!exception) return;
-    const selectedUser = mockUsersList.find(u => u.id === ownerId);
-    if (!selectedUser) return;
-    
-    await exceptionService.assignException(exception.id, ownerId, selectedUser.name);
-    toast({ title: `Assigned to ${selectedUser.name}` });
-    loadData();
-  };
+  const assignMutation = useMutation({
+    mutationFn: (ownerId: string) => {
+      const selectedUser = users?.find(u => u.id === ownerId);
+      return exceptionService.assignException(id!, ownerId, selectedUser?.name || "");
+    },
+    onSuccess: (_, ownerId) => {
+      const selectedUser = users?.find(u => u.id === ownerId);
+      toast.success(`Assigned to ${selectedUser?.name}`);
+      queryClient.invalidateQueries({ queryKey: ['exception', id] });
+      queryClient.invalidateQueries({ queryKey: ['exception-audit', id] });
+    },
+    onError: () => {
+      toast.error("Failed to assign exception");
+    },
+  });
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
+    return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(amount);
   };
 
-  if (loading) {
+  if (exceptionLoading) {
     return (
       <AppLayout>
         <div className="flex items-center justify-center h-96">
@@ -161,7 +156,7 @@ export default function ExceptionDetail() {
 
   return (
     <AppLayout>
-      <div className="p-6 space-y-6">
+      <div className="p-6 space-y-6 animate-fade-up">
         {/* Header */}
         <div className="flex items-start justify-between">
           <div className="space-y-1">
@@ -182,8 +177,15 @@ export default function ExceptionDetail() {
           </div>
           <div className="flex items-center gap-2">
             {exception.status !== "resolved" && (
-              <Button onClick={handleResolve} disabled={submitting}>
-                <CheckCircle2 className="h-4 w-4 mr-2" />
+              <Button 
+                onClick={() => resolveMutation.mutate()} 
+                disabled={resolveMutation.isPending}
+              >
+                {resolveMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="h-4 w-4 mr-2" />
+                )}
                 Resolve
               </Button>
             )}
@@ -252,10 +254,10 @@ export default function ExceptionDetail() {
                     <div className="flex justify-end">
                       <Button 
                         size="sm" 
-                        onClick={handleAddComment} 
-                        disabled={!newComment.trim() || submitting}
+                        onClick={() => addCommentMutation.mutate(newComment)} 
+                        disabled={!newComment.trim() || addCommentMutation.isPending}
                       >
-                        {submitting ? (
+                        {addCommentMutation.isPending ? (
                           <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                         ) : (
                           <Send className="h-4 w-4 mr-2" />
@@ -269,7 +271,7 @@ export default function ExceptionDetail() {
                 <Separator />
 
                 {/* Comments List */}
-                {comments.length === 0 ? (
+                {!comments || comments.length === 0 ? (
                   <p className="text-center py-6 text-muted-foreground">No comments yet.</p>
                 ) : (
                   <div className="space-y-4">
@@ -329,12 +331,15 @@ export default function ExceptionDetail() {
                 
                 <div>
                   <p className="text-sm text-muted-foreground mb-2">Reassign To</p>
-                  <Select onValueChange={handleAssign}>
+                  <Select 
+                    onValueChange={(value) => assignMutation.mutate(value)}
+                    disabled={assignMutation.isPending}
+                  >
                     <SelectTrigger>
                       <SelectValue placeholder="Select user..." />
                     </SelectTrigger>
                     <SelectContent>
-                      {mockUsersList.map((u) => (
+                      {users?.map((u) => (
                         <SelectItem key={u.id} value={u.id}>
                           {u.name} ({u.role})
                         </SelectItem>
@@ -396,7 +401,7 @@ export default function ExceptionDetail() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                {auditLog.length === 0 ? (
+                {!auditLog || auditLog.length === 0 ? (
                   <p className="text-sm text-muted-foreground">No audit entries.</p>
                 ) : (
                   <div className="space-y-3">

@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -27,11 +28,12 @@ import {
   FileBarChart, 
   Loader2,
   Database,
-  Clock
+  Clock,
+  RefreshCw,
 } from "lucide-react";
 import { ReconciliationJob, ReconciliationStatus } from "@/types/reconciliation";
 import { reconciliationService } from "@/services/reconciliation-service";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import { format } from "date-fns";
 
 const statusConfig: Record<ReconciliationStatus, { label: string; className: string }> = {
@@ -43,45 +45,32 @@ const statusConfig: Record<ReconciliationStatus, { label: string; className: str
 
 export default function Reconciliations() {
   const navigate = useNavigate();
-  const { toast } = useToast();
-  const [jobs, setJobs] = useState<ReconciliationJob[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [runningJobId, setRunningJobId] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadJobs();
-  }, [statusFilter, searchQuery]);
+  const { data: jobs, isLoading, refetch } = useQuery({
+    queryKey: ['reconciliation-jobs', statusFilter, searchQuery],
+    queryFn: () => reconciliationService.getJobs({
+      status: statusFilter !== "all" ? [statusFilter as ReconciliationStatus] : undefined,
+      search: searchQuery || undefined,
+    }),
+  });
 
-  const loadJobs = async () => {
-    setLoading(true);
-    try {
-      const filters = {
-        status: statusFilter !== "all" ? [statusFilter as ReconciliationStatus] : undefined,
-        search: searchQuery || undefined,
-      };
-      const data = await reconciliationService.getJobs(filters);
-      setJobs(data);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleRunJob = async (job: ReconciliationJob) => {
-    setRunningJobId(job.id);
-    try {
-      const result = await reconciliationService.runJob(job.id);
+  const runJobMutation = useMutation({
+    mutationFn: (jobId: string) => reconciliationService.runJob(jobId),
+    onSuccess: (result) => {
       if (result.success) {
-        toast({ title: "Job Started", description: result.message });
-        loadJobs();
+        toast.success(result.message);
+        queryClient.invalidateQueries({ queryKey: ['reconciliation-jobs'] });
       } else {
-        toast({ title: "Error", description: result.message, variant: "destructive" });
+        toast.error(result.message);
       }
-    } finally {
-      setRunningJobId(null);
-    }
-  };
+    },
+    onError: () => {
+      toast.error("Failed to start job");
+    },
+  });
 
   const formatDate = (dateString: string | null) => {
     if (!dateString) return "—";
@@ -90,7 +79,7 @@ export default function Reconciliations() {
 
   return (
     <AppLayout>
-      <div className="p-6 space-y-6">
+      <div className="p-6 space-y-6 animate-fade-up">
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
@@ -99,10 +88,16 @@ export default function Reconciliations() {
               Manage and monitor your reconciliation processes.
             </p>
           </div>
-          <Button className="w-fit">
-            <Database className="h-4 w-4 mr-2" />
-            New Reconciliation
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => refetch()}>
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Refresh
+            </Button>
+            <Button className="w-fit">
+              <Database className="h-4 w-4 mr-2" />
+              New Reconciliation
+            </Button>
+          </div>
         </div>
 
         {/* Filters */}
@@ -137,14 +132,21 @@ export default function Reconciliations() {
         {/* Jobs Table */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Reconciliation Jobs</CardTitle>
+            <CardTitle className="text-lg">
+              Reconciliation Jobs
+              {jobs && (
+                <Badge variant="outline" className="ml-2">
+                  {jobs.length} jobs
+                </Badge>
+              )}
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            {loading ? (
+            {isLoading ? (
               <div className="flex items-center justify-center py-12">
                 <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
               </div>
-            ) : jobs.length === 0 ? (
+            ) : !jobs || jobs.length === 0 ? (
               <div className="text-center py-12 text-muted-foreground">
                 No reconciliation jobs found.
               </div>
@@ -213,10 +215,10 @@ export default function Reconciliations() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => handleRunJob(job)}
-                              disabled={job.status === "running" || runningJobId === job.id}
+                              onClick={() => runJobMutation.mutate(job.id)}
+                              disabled={job.status === "running" || runJobMutation.isPending}
                             >
-                              {runningJobId === job.id ? (
+                              {runJobMutation.isPending && runJobMutation.variables === job.id ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
                               ) : (
                                 <Play className="h-4 w-4" />
