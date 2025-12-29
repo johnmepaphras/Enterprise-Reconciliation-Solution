@@ -89,7 +89,6 @@ export function AppSidebar() {
           <Logo 
             size="sm" 
             variant={isCollapsed ? "icon" : "full"} 
-            theme="dark" 
           />
         </div>
       </SidebarHeader>
