@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ExceptionDetailPanel } from "@/components/exceptions/ExceptionDetailPanel";
+import { ManualExceptionDialog } from "@/components/exceptions/ManualExceptionDialog";
 import { 
   Search, 
   AlertTriangle,
@@ -80,7 +81,7 @@ export default function Exceptions() {
   const [sourceFilter, setSourceFilter] = useState<string>("all");
   const [selectedExceptionId, setSelectedExceptionId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
-
+  const [isManualEntryOpen, setIsManualEntryOpen] = useState(false);
   const { data: exceptions, isLoading: exceptionsLoading, isError, refetch } = useQuery({
     queryKey: ['exceptions', statusFilter, severityFilter, sourceFilter, searchQuery],
     queryFn: () => exceptionService.getExceptions({
@@ -124,6 +125,27 @@ export default function Exceptions() {
     onSuccess: () => {
       toast.success("Exception escalated");
       queryClient.invalidateQueries({ queryKey: ['exceptions'] });
+    },
+  });
+
+  const createExceptionMutation = useMutation({
+    mutationFn: (data: {
+      reference: string;
+      source: string;
+      type: string;
+      severity: string;
+      ledgerAmount: number;
+      bankAmount: number;
+      description: string;
+    }) => exceptionService.createException(data),
+    onSuccess: () => {
+      toast.success("Exception created successfully");
+      queryClient.invalidateQueries({ queryKey: ['exceptions'] });
+      queryClient.invalidateQueries({ queryKey: ['exception-stats'] });
+      setIsManualEntryOpen(false);
+    },
+    onError: () => {
+      toast.error("Failed to create exception");
     },
   });
 
@@ -178,11 +200,29 @@ export default function Exceptions() {
                   <Download className="h-4 w-4" />
                   Export
                 </Button>
-                <Button className="gap-2">
+                <Button className="gap-2" onClick={() => setIsManualEntryOpen(true)}>
                   <Plus className="h-4 w-4" />
                   Manual Entry
                 </Button>
               </div>
+
+              {/* Manual Entry Dialog */}
+              <ManualExceptionDialog
+                open={isManualEntryOpen}
+                onOpenChange={setIsManualEntryOpen}
+                onSubmit={(data) => {
+                  createExceptionMutation.mutate({
+                    reference: data.reference,
+                    source: data.source,
+                    type: data.type,
+                    severity: data.severity,
+                    ledgerAmount: parseFloat(data.ledgerAmount),
+                    bankAmount: parseFloat(data.bankAmount),
+                    description: data.description,
+                  });
+                }}
+                isSubmitting={createExceptionMutation.isPending}
+              />
             </div>
 
             {/* Stats Cards */}
