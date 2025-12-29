@@ -1,17 +1,18 @@
 import { cn } from "@/lib/utils";
 import { brandConfig } from "@/config/brand";
-import ixigoLogo from "@/assets/ixigo-logo.png";
+import ixigoLogo from "@/assets/ixigo-logo.webp";
 
 interface LogoProps {
   variant?: "full" | "icon" | "wordmark";
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
   className?: string;
 }
 
 const sizeClasses = {
-  sm: { logo: "h-6", text: "text-lg" },
-  md: { logo: "h-8", text: "text-xl" },
-  lg: { logo: "h-10", text: "text-2xl" },
+  sm: { logo: "h-7", text: "text-lg" },
+  md: { logo: "h-9", text: "text-xl" },
+  lg: { logo: "h-11", text: "text-2xl" },
+  xl: { logo: "h-14", text: "text-3xl" },
 };
 
 function LogoImage({ className }: { className?: string }) {
@@ -43,7 +44,7 @@ export function Logo({ variant = "full", size = "md", className }: LogoProps) {
     return <LogoWordmark className={cn(sizes.text, className)} />;
   }
 
-  // Full variant: logo image + tagline
+  // Full variant: logo image
   return (
     <div className={cn("flex items-center gap-3", className)}>
       <LogoImage className={sizes.logo} />
