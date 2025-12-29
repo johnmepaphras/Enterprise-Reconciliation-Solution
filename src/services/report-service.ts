@@ -44,6 +44,16 @@ export interface ReportMetrics {
   averageGenerationTime: string;
   mostPopularReport: string;
   scheduledReports: number;
+  matchRate: number;
+  matchRateChange: number;
+  totalVolume: string;
+  volumeChange: number;
+  openExceptions: number;
+  exceptionChange: number;
+  slaAdherence: number;
+  slaTarget: number;
+  dailyVolume: { day: string; matched: number; unmatched: number }[];
+  exceptionAging: { range: string; count: number; percentage: number; color: string }[];
 }
 
 const mockReportTemplates: ReportTemplate[] = [
@@ -268,6 +278,28 @@ const mockReportMetrics: ReportMetrics = {
   averageGenerationTime: '3.5 min',
   mostPopularReport: 'Reconciliation Summary',
   scheduledReports: 12,
+  matchRate: 94.2,
+  matchRateChange: 1.2,
+  totalVolume: '1.4M',
+  volumeChange: 0.0,
+  openExceptions: 432,
+  exceptionChange: 5,
+  slaAdherence: 98,
+  slaTarget: 99,
+  dailyVolume: [
+    { day: 'Mon', matched: 8200, unmatched: 1200 },
+    { day: 'Tue', matched: 7500, unmatched: 1100 },
+    { day: 'Wed', matched: 9100, unmatched: 1400 },
+    { day: 'Thu', matched: 8800, unmatched: 1300 },
+    { day: 'Fri', matched: 7200, unmatched: 900 },
+    { day: 'Sat', matched: 3200, unmatched: 400 },
+    { day: 'Sun', matched: 2100, unmatched: 200 },
+  ],
+  exceptionAging: [
+    { range: '0-5 Days', count: 238, percentage: 55, color: 'hsl(var(--primary))' },
+    { range: '5-30 Days', count: 130, percentage: 30, color: 'hsl(var(--warning))' },
+    { range: '> 30 Days', count: 64, percentage: 15, color: 'hsl(var(--destructive))' },
+  ],
 };
 
 export const reportService = {
