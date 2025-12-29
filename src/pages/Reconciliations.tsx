@@ -21,6 +21,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { LoadingState, TableSkeleton } from "@/components/ui/loading-state";
 import { 
   Search, 
   Play, 
@@ -49,7 +52,7 @@ export default function Reconciliations() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
-  const { data: jobs, isLoading, refetch } = useQuery({
+  const { data: jobs, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['reconciliation-jobs', statusFilter, searchQuery],
     queryFn: () => reconciliationService.getJobs({
       status: statusFilter !== "all" ? [statusFilter as ReconciliationStatus] : undefined,
@@ -143,13 +146,27 @@ export default function Reconciliations() {
           </CardHeader>
           <CardContent>
             {isLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-              </div>
+              <TableSkeleton rows={5} columns={6} />
+            ) : isError ? (
+              <ErrorState 
+                variant="card"
+                title="Failed to load reconciliation jobs"
+                message={error instanceof Error ? error.message : 'An unexpected error occurred'}
+                onRetry={() => refetch()}
+              />
             ) : !jobs || jobs.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">
-                No reconciliation jobs found.
-              </div>
+              <EmptyState
+                variant={searchQuery || statusFilter !== "all" ? "search" : "default"}
+                title={searchQuery || statusFilter !== "all" ? "No matching jobs found" : "No reconciliation jobs"}
+                description={searchQuery || statusFilter !== "all" 
+                  ? "Try adjusting your search or filters to find what you're looking for."
+                  : "Get started by creating your first reconciliation job."
+                }
+                action={searchQuery || statusFilter !== "all" ? {
+                  label: "Clear Filters",
+                  onClick: () => { setSearchQuery(""); setStatusFilter("all"); }
+                } : undefined}
+              />
             ) : (
               <div className="overflow-x-auto">
                 <Table>

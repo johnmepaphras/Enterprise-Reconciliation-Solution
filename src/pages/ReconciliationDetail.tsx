@@ -13,6 +13,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { LoadingState, TableSkeleton } from "@/components/ui/loading-state";
 import { 
   ArrowLeft, 
   Play, 
@@ -22,6 +25,7 @@ import {
   TrendingUp,
   TrendingDown,
   RefreshCw,
+  FileQuestion,
 } from "lucide-react";
 import { ReconciliationStatus } from "@/types/reconciliation";
 import { reconciliationService } from "@/services/reconciliation-service";
@@ -40,34 +44,34 @@ export default function ReconciliationDetail() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const { data: job, isLoading: jobLoading } = useQuery({
+  const { data: job, isLoading: jobLoading, isError, error, refetch: refetchJob } = useQuery({
     queryKey: ['reconciliation-job', id],
     queryFn: () => reconciliationService.getJobById(id!),
     enabled: !!id,
   });
 
-  const { data: result } = useQuery({
+  const { data: result, isLoading: resultLoading } = useQuery({
     queryKey: ['reconciliation-result', id],
     queryFn: () => reconciliationService.getJobResult(id!),
-    enabled: !!id,
+    enabled: !!id && !!job,
   });
 
-  const { data: matchedRecords } = useQuery({
+  const { data: matchedRecords, isLoading: matchedLoading } = useQuery({
     queryKey: ['matched-records', id],
     queryFn: () => reconciliationService.getMatchedRecords(id!),
-    enabled: !!id,
+    enabled: !!id && !!job,
   });
 
-  const { data: unmatchedRecords } = useQuery({
+  const { data: unmatchedRecords, isLoading: unmatchedLoading } = useQuery({
     queryKey: ['unmatched-records', id],
     queryFn: () => reconciliationService.getUnmatchedRecords(id!),
-    enabled: !!id,
+    enabled: !!id && !!job,
   });
 
-  const { data: varianceRecords } = useQuery({
+  const { data: varianceRecords, isLoading: varianceLoading } = useQuery({
     queryKey: ['variance-records', id],
     queryFn: () => reconciliationService.getVarianceRecords(id!),
-    enabled: !!id,
+    enabled: !!id && !!job,
   });
 
   const runJobMutation = useMutation({
@@ -88,8 +92,27 @@ export default function ReconciliationDetail() {
   if (jobLoading) {
     return (
       <AppLayout>
-        <div className="flex items-center justify-center h-96">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        <div className="p-6">
+          <LoadingState size="lg" text="Loading reconciliation details..." />
+        </div>
+      </AppLayout>
+    );
+  }
+
+  if (isError) {
+    return (
+      <AppLayout>
+        <div className="p-6">
+          <Button variant="ghost" onClick={() => navigate("/reconciliations")} className="mb-4">
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back
+          </Button>
+          <ErrorState 
+            variant="fullpage"
+            title="Failed to load reconciliation"
+            message={error instanceof Error ? error.message : 'An unexpected error occurred'}
+            onRetry={() => refetchJob()}
+          />
         </div>
       </AppLayout>
     );
@@ -99,13 +122,19 @@ export default function ReconciliationDetail() {
     return (
       <AppLayout>
         <div className="p-6">
-          <Button variant="ghost" onClick={() => navigate("/reconciliations")}>
+          <Button variant="ghost" onClick={() => navigate("/reconciliations")} className="mb-4">
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back
           </Button>
-          <div className="text-center py-12 text-muted-foreground">
-            Reconciliation job not found.
-          </div>
+          <EmptyState
+            icon={FileQuestion}
+            title="Reconciliation not found"
+            description="The reconciliation job you're looking for doesn't exist or has been removed."
+            action={{
+              label: "View All Reconciliations",
+              onClick: () => navigate("/reconciliations"),
+            }}
+          />
         </div>
       </AppLayout>
     );
