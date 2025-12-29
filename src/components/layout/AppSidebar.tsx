@@ -30,20 +30,20 @@ interface NavItem {
   title: string;
   url: string;
   icon: React.ComponentType<{ className?: string }>;
-  adminOnly?: boolean;
+  permission: keyof ReturnType<typeof usePermissions>;
 }
 
 const mainNavItems: NavItem[] = [
-  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-  { title: "Reconciliations", url: "/reconciliations", icon: FileSearch },
-  { title: "Exceptions", url: "/exceptions", icon: AlertTriangle },
-  { title: "Approvals", url: "/approvals", icon: CheckSquare },
-  { title: "Reports", url: "/reports", icon: BarChart3 },
+  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard, permission: "canAccessDashboard" },
+  { title: "Reconciliations", url: "/reconciliations", icon: FileSearch, permission: "canAccessReconciliations" },
+  { title: "Exceptions", url: "/exceptions", icon: AlertTriangle, permission: "canAccessExceptions" },
+  { title: "Approvals", url: "/approvals", icon: CheckSquare, permission: "canAccessApprovals" },
+  { title: "Reports", url: "/reports", icon: BarChart3, permission: "canAccessReports" },
 ];
 
 const systemNavItems: NavItem[] = [
-  { title: "Configuration", url: "/configuration", icon: Settings, adminOnly: true },
-  { title: "Audit Logs", url: "/audit-logs", icon: ClipboardList },
+  { title: "Configuration", url: "/configuration", icon: Settings, permission: "canAccessConfiguration" },
+  { title: "Audit Logs", url: "/audit-logs", icon: ClipboardList, permission: "canAccessAuditLogs" },
 ];
 
 export function AppSidebar() {
@@ -52,11 +52,11 @@ export function AppSidebar() {
   const permissions = usePermissions();
   const isCollapsed = state === "collapsed";
 
-  const isActive = (path: string) => location.pathname === path;
+  const isActive = (path: string) => location.pathname.startsWith(path);
 
   const renderNavItems = (items: NavItem[]) => {
     return items
-      .filter((item) => !item.adminOnly || permissions.canConfigureRules)
+      .filter((item) => permissions[item.permission])
       .map((item) => (
         <SidebarMenuItem key={item.title}>
           <SidebarMenuButton
@@ -76,6 +76,9 @@ export function AppSidebar() {
         </SidebarMenuItem>
       ));
   };
+
+  // Filter out system nav items if none are accessible
+  const accessibleSystemItems = systemNavItems.filter(item => permissions[item.permission]);
 
   return (
     <Sidebar collapsible="icon">
@@ -97,12 +100,14 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarGroup>
-          <SidebarGroupLabel>System</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>{renderNavItems(systemNavItems)}</SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {accessibleSystemItems.length > 0 && (
+          <SidebarGroup>
+            <SidebarGroupLabel>System</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>{renderNavItems(systemNavItems)}</SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
 
       <SidebarFooter className="border-t border-sidebar-border">
