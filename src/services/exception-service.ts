@@ -117,4 +117,47 @@ export const exceptionService = {
     await delay(200);
     return mockExceptionStats;
   },
+
+  async createException(data: {
+    reference: string;
+    source: string;
+    type: string;
+    severity: string;
+    ledgerAmount: number;
+    bankAmount: number;
+    description: string;
+  }): Promise<Exception> {
+    await delay(500);
+    const newException: Exception = {
+      id: `EXC-${Date.now()}`,
+      reconciliationId: "REC-MANUAL",
+      reconciliationName: "Manual Entry",
+      source: data.source,
+      type: data.type as Exception["type"],
+      severity: data.severity as Exception["severity"],
+      amount: data.ledgerAmount,
+      varianceAmount: Math.abs(data.ledgerAmount - data.bankAmount),
+      status: "new",
+      owner: null,
+      ownerId: null,
+      reference: data.reference,
+      description: data.description,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      resolvedAt: null,
+      dueDate: null,
+      slaDeadline: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+      slaStatus: "on_track",
+      slaRemainingHours: 48,
+      breakContext: {
+        entity: "Manual Entry",
+        instrument: data.reference,
+        ledgerValue: data.ledgerAmount,
+        bankValue: data.bankAmount,
+        discrepancy: Math.abs(data.ledgerAmount - data.bankAmount),
+      },
+    };
+    mockExceptions.unshift(newException);
+    return newException;
+  },
 };
