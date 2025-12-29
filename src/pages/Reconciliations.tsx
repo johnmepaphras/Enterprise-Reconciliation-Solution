@@ -1,25 +1,244 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { FileSearch } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { 
+  Search, 
+  Play, 
+  Eye, 
+  FileBarChart, 
+  Loader2,
+  Database,
+  Clock
+} from "lucide-react";
+import { ReconciliationJob, ReconciliationStatus } from "@/types/reconciliation";
+import { reconciliationService } from "@/services/reconciliation-service";
+import { useToast } from "@/hooks/use-toast";
+import { format } from "date-fns";
+
+const statusConfig: Record<ReconciliationStatus, { label: string; className: string }> = {
+  draft: { label: "Draft", className: "bg-muted text-muted-foreground" },
+  running: { label: "Running", className: "bg-warning/15 text-warning border-warning/30" },
+  completed: { label: "Completed", className: "bg-success/15 text-success border-success/30" },
+  failed: { label: "Failed", className: "bg-destructive/15 text-destructive border-destructive/30" },
+};
 
 export default function Reconciliations() {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [jobs, setJobs] = useState<ReconciliationJob[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [runningJobId, setRunningJobId] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadJobs();
+  }, [statusFilter, searchQuery]);
+
+  const loadJobs = async () => {
+    setLoading(true);
+    try {
+      const filters = {
+        status: statusFilter !== "all" ? [statusFilter as ReconciliationStatus] : undefined,
+        search: searchQuery || undefined,
+      };
+      const data = await reconciliationService.getJobs(filters);
+      setJobs(data);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRunJob = async (job: ReconciliationJob) => {
+    setRunningJobId(job.id);
+    try {
+      const result = await reconciliationService.runJob(job.id);
+      if (result.success) {
+        toast({ title: "Job Started", description: result.message });
+        loadJobs();
+      } else {
+        toast({ title: "Error", description: result.message, variant: "destructive" });
+      }
+    } finally {
+      setRunningJobId(null);
+    }
+  };
+
+  const formatDate = (dateString: string | null) => {
+    if (!dateString) return "—";
+    return format(new Date(dateString), "MMM d, yyyy HH:mm");
+  };
+
   return (
     <AppLayout>
       <div className="p-6 space-y-6">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Reconciliations</h1>
-          <p className="text-muted-foreground mt-1">
-            Manage and monitor your reconciliation processes.
-          </p>
+        {/* Header */}
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight">Reconciliations</h1>
+            <p className="text-muted-foreground mt-1">
+              Manage and monitor your reconciliation processes.
+            </p>
+          </div>
+          <Button className="w-fit">
+            <Database className="h-4 w-4 mr-2" />
+            New Reconciliation
+          </Button>
         </div>
 
-        <Card className="border-dashed">
-          <CardContent className="flex flex-col items-center justify-center py-16">
-            <FileSearch className="h-12 w-12 text-muted-foreground/50 mb-4" />
-            <CardTitle className="text-lg mb-2">Reconciliations Module</CardTitle>
-            <p className="text-muted-foreground text-center max-w-md">
-              This module will display reconciliation jobs, matching results, and data source configurations.
-            </p>
+        {/* Filters */}
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search reconciliations..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-full md:w-48">
+                  <SelectValue placeholder="Filter by status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  <SelectItem value="draft">Draft</SelectItem>
+                  <SelectItem value="running">Running</SelectItem>
+                  <SelectItem value="completed">Completed</SelectItem>
+                  <SelectItem value="failed">Failed</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Jobs Table */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Reconciliation Jobs</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+              </div>
+            ) : jobs.length === 0 ? (
+              <div className="text-center py-12 text-muted-foreground">
+                No reconciliation jobs found.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Data Sources</TableHead>
+                      <TableHead>Match Rate</TableHead>
+                      <TableHead>Last Run</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {jobs.map((job) => (
+                      <TableRow key={job.id} className="cursor-pointer hover:bg-muted/50">
+                        <TableCell>
+                          <div>
+                            <p className="font-medium">{job.name}</p>
+                            <p className="text-sm text-muted-foreground truncate max-w-xs">
+                              {job.description}
+                            </p>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className={statusConfig[job.status].className}>
+                            {job.status === "running" && (
+                              <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                            )}
+                            {statusConfig[job.status].label}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-sm">
+                            <p>{job.sourcePrimary.name}</p>
+                            <p className="text-muted-foreground">↔ {job.sourceSecondary.name}</p>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {job.matchRate !== null ? (
+                            <span className={job.matchRate >= 95 ? "text-success" : job.matchRate >= 90 ? "text-warning" : "text-destructive"}>
+                              {job.matchRate.toFixed(1)}%
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                            <Clock className="h-3 w-3" />
+                            {formatDate(job.lastRunAt)}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => navigate(`/reconciliations/${job.id}`)}
+                            >
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleRunJob(job)}
+                              disabled={job.status === "running" || runningJobId === job.id}
+                            >
+                              {runningJobId === job.id ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <Play className="h-4 w-4" />
+                              )}
+                            </Button>
+                            {job.status === "completed" && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => navigate(`/reconciliations/${job.id}/results`)}
+                              >
+                                <FileBarChart className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
