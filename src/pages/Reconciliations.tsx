@@ -99,7 +99,7 @@ export default function Reconciliations() {
                   Monitor reconciliation integrity across bookings, invoices, payments, and agent data.
                 </p>
               </div>
-              <Button className="w-fit shrink-0">
+              <Button className="w-fit shrink-0" onClick={() => navigate("/reconciliations/new")}>
                 <Plus className="h-4 w-4 mr-2" />
                 New Job
               </Button>
