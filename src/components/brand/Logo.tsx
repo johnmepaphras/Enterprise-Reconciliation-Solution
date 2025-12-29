@@ -4,6 +4,7 @@ import { brandConfig } from "@/config/brand";
 interface LogoProps {
   variant?: "full" | "icon" | "wordmark";
   size?: "sm" | "md" | "lg";
+  theme?: "light" | "dark" | "auto";
   className?: string;
 }
 
@@ -54,22 +55,29 @@ function LogoWordmark({ className }: { className?: string }) {
   );
 }
 
-export function Logo({ variant = "full", size = "md", className }: LogoProps) {
+export function Logo({ variant = "full", size = "md", theme = "auto", className }: LogoProps) {
   const sizes = sizeClasses[size];
+  
+  // Theme-based text color
+  const textColor = theme === "dark" 
+    ? "text-sidebar-foreground" 
+    : theme === "light" 
+      ? "text-foreground" 
+      : "text-foreground";
 
   if (variant === "icon") {
     return <LogoIcon className={cn(sizes.icon, className)} />;
   }
 
   if (variant === "wordmark") {
-    return <LogoWordmark className={cn(sizes.text, "text-foreground", className)} />;
+    return <LogoWordmark className={cn(sizes.text, textColor, className)} />;
   }
 
   // Full variant: icon + wordmark
   return (
     <div className={cn("flex items-center gap-2", className)}>
       <LogoIcon className={sizes.icon} />
-      <LogoWordmark className={cn(sizes.text, "text-foreground")} />
+      <LogoWordmark className={cn(sizes.text, textColor)} />
     </div>
   );
 }
