@@ -11,6 +11,8 @@ import Dashboard from "./pages/Dashboard";
 import Reconciliations from "./pages/Reconciliations";
 import ReconciliationDetail from "./pages/ReconciliationDetail";
 import NewReconciliationJob from "./pages/NewReconciliationJob";
+import Templates from "./pages/Templates";
+import NewTemplate from "./pages/NewTemplate";
 import Exceptions from "./pages/Exceptions";
 import ExceptionDetail from "./pages/ExceptionDetail";
 import Approvals from "./pages/Approvals";
@@ -63,6 +65,22 @@ const App = () => (
                 element={
                   <ProtectedRoute>
                     <ReconciliationDetail />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/templates"
+                element={
+                  <ProtectedRoute>
+                    <Templates />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/templates/new"
+                element={
+                  <ProtectedRoute>
+                    <NewTemplate />
                   </ProtectedRoute>
                 }
               />
