@@ -9,7 +9,9 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Reconciliations from "./pages/Reconciliations";
+import ReconciliationDetail from "./pages/ReconciliationDetail";
 import Exceptions from "./pages/Exceptions";
+import ExceptionDetail from "./pages/ExceptionDetail";
 import Approvals from "./pages/Approvals";
 import Reports from "./pages/Reports";
 import Configuration from "./pages/Configuration";
@@ -48,10 +50,26 @@ const App = () => (
                 }
               />
               <Route
+                path="/reconciliations/:id"
+                element={
+                  <ProtectedRoute>
+                    <ReconciliationDetail />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/exceptions"
                 element={
                   <ProtectedRoute>
                     <Exceptions />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/exceptions/:id"
+                element={
+                  <ProtectedRoute>
+                    <ExceptionDetail />
                   </ProtectedRoute>
                 }
               />
