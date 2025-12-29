@@ -115,6 +115,7 @@ export function usePermissions() {
     canAccessReports: true,
     canAccessConfiguration: role === "admin",
     canAccessAuditLogs: role === "admin" || role === "manager",
+    canAccessTemplates: role === "admin",
     
     // Action Permissions
     canCreateReconciliation: role === "admin" || role === "manager",

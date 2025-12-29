@@ -7,6 +7,7 @@ import {
   BarChart3,
   Settings,
   ClipboardList,
+  FileCode2,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { usePermissions } from "@/hooks/use-auth";
@@ -36,6 +37,7 @@ interface NavItem {
 const mainNavItems: NavItem[] = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard, permission: "canAccessDashboard" },
   { title: "Reconciliations", url: "/reconciliations", icon: FileSearch, permission: "canAccessReconciliations" },
+  { title: "Templates", url: "/templates", icon: FileCode2, permission: "canAccessTemplates" },
   { title: "Exceptions", url: "/exceptions", icon: AlertTriangle, permission: "canAccessExceptions" },
   { title: "Approvals", url: "/approvals", icon: CheckSquare, permission: "canAccessApprovals" },
   { title: "Reports", url: "/reports", icon: BarChart3, permission: "canAccessReports" },
