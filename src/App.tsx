@@ -13,6 +13,7 @@ import ReconciliationDetail from "./pages/ReconciliationDetail";
 import NewReconciliationJob from "./pages/NewReconciliationJob";
 import Templates from "./pages/Templates";
 import NewTemplate from "./pages/NewTemplate";
+import EditTemplate from "./pages/EditTemplate";
 import Exceptions from "./pages/Exceptions";
 import ExceptionDetail from "./pages/ExceptionDetail";
 import Approvals from "./pages/Approvals";
@@ -81,6 +82,14 @@ const App = () => (
                 element={
                   <ProtectedRoute>
                     <NewTemplate />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/templates/:id/edit"
+                element={
+                  <ProtectedRoute>
+                    <EditTemplate />
                   </ProtectedRoute>
                 }
               />
