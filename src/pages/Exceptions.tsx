@@ -29,7 +29,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ExceptionDetailPanel } from "@/components/exceptions/ExceptionDetailPanel";
-import { ManualEntryDialog } from "@/components/exceptions/ManualEntryDialog";
 import { 
   Search, 
   AlertTriangle,
@@ -81,8 +80,6 @@ export default function Exceptions() {
   const [sourceFilter, setSourceFilter] = useState<string>("all");
   const [selectedExceptionId, setSelectedExceptionId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [isManualEntryOpen, setIsManualEntryOpen] = useState(false);
-  const [isSubmittingManualEntry, setIsSubmittingManualEntry] = useState(false);
 
   const { data: exceptions, isLoading: exceptionsLoading, isError, refetch } = useQuery({
     queryKey: ['exceptions', statusFilter, severityFilter, sourceFilter, searchQuery],
@@ -129,24 +126,6 @@ export default function Exceptions() {
       queryClient.invalidateQueries({ queryKey: ['exceptions'] });
     },
   });
-
-  const handleManualEntrySubmit = async (data: any) => {
-    setIsSubmittingManualEntry(true);
-    try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      toast.success("Exception created successfully", {
-        description: `Reference: ${data.reference}`,
-      });
-      setIsManualEntryOpen(false);
-      queryClient.invalidateQueries({ queryKey: ['exceptions'] });
-      queryClient.invalidateQueries({ queryKey: ['exception-stats'] });
-    } catch {
-      toast.error("Failed to create exception");
-    } finally {
-      setIsSubmittingManualEntry(false);
-    }
-  };
 
   const totalItems = exceptions?.length || 0;
   const totalPages = Math.ceil(totalItems / ITEMS_PER_PAGE);
@@ -199,7 +178,7 @@ export default function Exceptions() {
                   <Download className="h-4 w-4" />
                   Export
                 </Button>
-                <Button className="gap-2" onClick={() => setIsManualEntryOpen(true)}>
+                <Button className="gap-2">
                   <Plus className="h-4 w-4" />
                   Manual Entry
                 </Button>
@@ -474,14 +453,6 @@ export default function Exceptions() {
             onAddComment={(content) => toast.success("Comment added")}
           />
         )}
-
-        {/* Manual Entry Dialog */}
-        <ManualEntryDialog
-          open={isManualEntryOpen}
-          onOpenChange={setIsManualEntryOpen}
-          onSubmit={handleManualEntrySubmit}
-          isSubmitting={isSubmittingManualEntry}
-        />
       </div>
     </AppLayout>
   );

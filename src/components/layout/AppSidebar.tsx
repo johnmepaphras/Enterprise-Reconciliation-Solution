@@ -85,10 +85,10 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="border-b border-sidebar-border">
-        <div className={`flex items-center ${isCollapsed ? 'justify-center py-4' : 'px-3 py-5'}`}>
+        <div className="flex h-14 items-center px-4">
           <Logo 
-            size={isCollapsed ? "md" : "xl"} 
-            variant="full" 
+            size="sm" 
+            variant={isCollapsed ? "icon" : "full"} 
           />
         </div>
       </SidebarHeader>
