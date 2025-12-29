@@ -9,10 +9,10 @@ interface LogoProps {
 }
 
 const sizeClasses = {
-  sm: { logo: "h-7", text: "text-lg" },
-  md: { logo: "h-9", text: "text-xl" },
-  lg: { logo: "h-11", text: "text-2xl" },
-  xl: { logo: "h-14", text: "text-3xl" },
+  sm: { logo: "h-8", text: "text-lg" },
+  md: { logo: "h-10", text: "text-xl" },
+  lg: { logo: "h-12", text: "text-2xl" },
+  xl: { logo: "h-16", text: "text-3xl" },
 };
 
 function LogoImage({ className }: { className?: string }) {
