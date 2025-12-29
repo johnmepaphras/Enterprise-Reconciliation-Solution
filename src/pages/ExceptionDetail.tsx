@@ -39,7 +39,7 @@ import { exceptionService } from "@/services/exception-service";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
-import { mockUsers } from "@/data/mock-users";
+import { mockUsersList } from "@/data/mock-users";
 
 const severityConfig: Record<ExceptionSeverity, string> = {
   low: "bg-muted text-muted-foreground",
@@ -121,7 +121,7 @@ export default function ExceptionDetail() {
 
   const handleAssign = async (ownerId: string) => {
     if (!exception) return;
-    const selectedUser = mockUsers.find(u => u.id === ownerId);
+    const selectedUser = mockUsersList.find(u => u.id === ownerId);
     if (!selectedUser) return;
     
     await exceptionService.assignException(exception.id, ownerId, selectedUser.name);
@@ -334,7 +334,7 @@ export default function ExceptionDetail() {
                       <SelectValue placeholder="Select user..." />
                     </SelectTrigger>
                     <SelectContent>
-                      {mockUsers.map((u) => (
+                      {mockUsersList.map((u) => (
                         <SelectItem key={u.id} value={u.id}>
                           {u.name} ({u.role})
                         </SelectItem>

@@ -55,3 +55,6 @@ export const demoCredentials = {
   analyst: { email: "analyst@ixigoiq.com", password: "analyst123" },
   viewer: { email: "viewer@ixigoiq.com", password: "viewer123" },
 };
+
+// Users list for selection dropdowns
+export const mockUsersList: User[] = Object.values(mockUsers).map(entry => entry.user);
