@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -21,6 +22,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { TableSkeleton } from "@/components/ui/loading-state";
 import { 
   Search, 
   Loader2, 
@@ -59,7 +63,7 @@ export default function Exceptions() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [severityFilter, setSeverityFilter] = useState<string>("all");
 
-  const { data: exceptions, isLoading: exceptionsLoading, refetch } = useQuery({
+  const { data: exceptions, isLoading: exceptionsLoading, isError, error, refetch } = useQuery({
     queryKey: ['exceptions', statusFilter, severityFilter, searchQuery],
     queryFn: () => exceptionService.getExceptions({
       status: statusFilter !== "all" ? [statusFilter as ExceptionStatus] : undefined,
@@ -68,7 +72,7 @@ export default function Exceptions() {
     }),
   });
 
-  const { data: stats } = useQuery({
+  const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ['exception-stats'],
     queryFn: () => exceptionService.getExceptionStats(),
   });
@@ -95,50 +99,65 @@ export default function Exceptions() {
         </div>
 
         {/* Stats Cards */}
-        {stats && (
-          <div className="grid gap-4 md:grid-cols-5">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Total</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-2xl font-bold">{stats.total}</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Open</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-2xl font-bold text-accent-foreground">{stats.open}</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">In Progress</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-2xl font-bold text-warning">{stats.inProgress}</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Escalated</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-2xl font-bold text-destructive">{stats.escalated}</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Resolved</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-2xl font-bold text-success">{stats.resolved}</p>
-              </CardContent>
-            </Card>
-          </div>
-        )}
+        <div className="grid gap-4 md:grid-cols-5">
+          {statsLoading ? (
+            <>
+              {[1, 2, 3, 4, 5].map((i) => (
+                <Card key={i}>
+                  <CardHeader className="pb-2">
+                    <Skeleton className="h-4 w-16" />
+                  </CardHeader>
+                  <CardContent>
+                    <Skeleton className="h-8 w-12" />
+                  </CardContent>
+                </Card>
+              ))}
+            </>
+          ) : stats ? (
+            <>
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">Total</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-2xl font-bold">{stats.total}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">Open</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-2xl font-bold text-accent-foreground">{stats.open}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">In Progress</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-2xl font-bold text-warning">{stats.inProgress}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">Escalated</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-2xl font-bold text-destructive">{stats.escalated}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">Resolved</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-2xl font-bold text-success">{stats.resolved}</p>
+                </CardContent>
+              </Card>
+            </>
+          ) : null}
+        </div>
 
         {/* Filters */}
         <Card>
@@ -196,13 +215,30 @@ export default function Exceptions() {
           </CardHeader>
           <CardContent>
             {exceptionsLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-              </div>
+              <TableSkeleton rows={5} columns={8} />
+            ) : isError ? (
+              <ErrorState 
+                variant="card"
+                title="Failed to load exceptions"
+                message={error instanceof Error ? error.message : 'An unexpected error occurred'}
+                onRetry={() => refetch()}
+              />
             ) : !exceptions || exceptions.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">
-                No exceptions found.
-              </div>
+              <EmptyState
+                variant={searchQuery || statusFilter !== "all" || severityFilter !== "all" ? "search" : "inbox"}
+                title={searchQuery || statusFilter !== "all" || severityFilter !== "all" 
+                  ? "No matching exceptions" 
+                  : "No exceptions to review"
+                }
+                description={searchQuery || statusFilter !== "all" || severityFilter !== "all"
+                  ? "Try adjusting your search or filters."
+                  : "All exceptions have been resolved. Great job!"
+                }
+                action={searchQuery || statusFilter !== "all" || severityFilter !== "all" ? {
+                  label: "Clear Filters",
+                  onClick: () => { setSearchQuery(""); setStatusFilter("all"); setSeverityFilter("all"); }
+                } : undefined}
+              />
             ) : (
               <div className="overflow-x-auto">
                 <Table>

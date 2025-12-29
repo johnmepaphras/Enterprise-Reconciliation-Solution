@@ -15,6 +15,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { LoadingState } from "@/components/ui/loading-state";
 import { 
   ArrowLeft, 
   Loader2, 
@@ -24,7 +27,8 @@ import {
   UserPlus,
   Clock,
   AlertTriangle,
-  FileText
+  FileText,
+  FileQuestion,
 } from "lucide-react";
 import { 
   exceptionTypeLabels,
@@ -60,7 +64,7 @@ export default function ExceptionDetail() {
   const queryClient = useQueryClient();
   const [newComment, setNewComment] = useState("");
 
-  const { data: exception, isLoading: exceptionLoading } = useQuery({
+  const { data: exception, isLoading: exceptionLoading, isError, error, refetch } = useQuery({
     queryKey: ['exception', id],
     queryFn: () => exceptionService.getExceptionById(id!),
     enabled: !!id,
@@ -131,8 +135,27 @@ export default function ExceptionDetail() {
   if (exceptionLoading) {
     return (
       <AppLayout>
-        <div className="flex items-center justify-center h-96">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        <div className="p-6">
+          <LoadingState size="lg" text="Loading exception details..." />
+        </div>
+      </AppLayout>
+    );
+  }
+
+  if (isError) {
+    return (
+      <AppLayout>
+        <div className="p-6">
+          <Button variant="ghost" onClick={() => navigate("/exceptions")} className="mb-4">
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back
+          </Button>
+          <ErrorState 
+            variant="fullpage"
+            title="Failed to load exception"
+            message={error instanceof Error ? error.message : 'An unexpected error occurred'}
+            onRetry={() => refetch()}
+          />
         </div>
       </AppLayout>
     );
@@ -142,13 +165,19 @@ export default function ExceptionDetail() {
     return (
       <AppLayout>
         <div className="p-6">
-          <Button variant="ghost" onClick={() => navigate("/exceptions")}>
+          <Button variant="ghost" onClick={() => navigate("/exceptions")} className="mb-4">
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back
           </Button>
-          <div className="text-center py-12 text-muted-foreground">
-            Exception not found.
-          </div>
+          <EmptyState
+            icon={FileQuestion}
+            title="Exception not found"
+            description="The exception you're looking for doesn't exist or has been resolved."
+            action={{
+              label: "View All Exceptions",
+              onClick: () => navigate("/exceptions"),
+            }}
+          />
         </div>
       </AppLayout>
     );
