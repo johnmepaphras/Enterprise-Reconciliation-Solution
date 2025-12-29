@@ -2,12 +2,14 @@ import {
   Exception, 
   ExceptionComment, 
   ExceptionAuditLog,
-  ExceptionFilters 
+  ExceptionFilters,
+  ExceptionStats
 } from "@/types/exception";
 import { 
   mockExceptions, 
   mockExceptionComments, 
-  mockExceptionAuditLogs 
+  mockExceptionAuditLogs,
+  mockExceptionStats
 } from "@/data/mock-exceptions";
 
 // Simulated network delay
@@ -30,11 +32,16 @@ export const exceptionService = {
     if (filters?.type?.length) {
       exceptions = exceptions.filter(exc => filters.type!.includes(exc.type));
     }
+
+    if (filters?.source) {
+      exceptions = exceptions.filter(exc => exc.source.toLowerCase().includes(filters.source!.toLowerCase()));
+    }
     
     if (filters?.search) {
       const search = filters.search.toLowerCase();
       exceptions = exceptions.filter(exc => 
         exc.reference.toLowerCase().includes(search) ||
+        exc.id.toLowerCase().includes(search) ||
         exc.description.toLowerCase().includes(search) ||
         exc.source.toLowerCase().includes(search) ||
         exc.owner?.toLowerCase().includes(search)
@@ -79,6 +86,7 @@ export const exceptionService = {
     if (exception) {
       exception.owner = ownerName;
       exception.ownerId = ownerId;
+      exception.status = "assigned";
       exception.updatedAt = new Date().toISOString();
     }
     return exception || null;
@@ -95,28 +103,18 @@ export const exceptionService = {
     return exception || null;
   },
 
-  async getExceptionStats(): Promise<{
-    total: number;
-    open: number;
-    inProgress: number;
-    resolved: number;
-    escalated: number;
-    bySeverity: Record<string, number>;
-  }> {
+  async escalateException(exceptionId: string): Promise<Exception | null> {
+    await delay(300);
+    const exception = mockExceptions.find(exc => exc.id === exceptionId);
+    if (exception) {
+      exception.severity = "critical";
+      exception.updatedAt = new Date().toISOString();
+    }
+    return exception || null;
+  },
+
+  async getExceptionStats(): Promise<ExceptionStats> {
     await delay(200);
-    const exceptions = mockExceptions;
-    return {
-      total: exceptions.length,
-      open: exceptions.filter(e => e.status === "open").length,
-      inProgress: exceptions.filter(e => e.status === "in_progress").length,
-      resolved: exceptions.filter(e => e.status === "resolved").length,
-      escalated: exceptions.filter(e => e.status === "escalated").length,
-      bySeverity: {
-        critical: exceptions.filter(e => e.severity === "critical").length,
-        high: exceptions.filter(e => e.severity === "high").length,
-        medium: exceptions.filter(e => e.severity === "medium").length,
-        low: exceptions.filter(e => e.severity === "low").length,
-      },
-    };
+    return mockExceptionStats;
   },
 };
