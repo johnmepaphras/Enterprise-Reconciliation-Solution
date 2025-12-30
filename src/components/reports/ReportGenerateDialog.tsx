@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -15,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { ReportTemplate, ReportFormat } from "@/services/report-service";
 import { format } from "date-fns";
-import { CalendarIcon, FileText, FileSpreadsheet, Table2, Loader2 } from "lucide-react";
+import { CalendarIcon, FileText, FileSpreadsheet, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DateRange } from "react-day-picker";
 
@@ -29,8 +28,18 @@ interface ReportGenerateDialogProps {
 const formatConfig: Record<ReportFormat, { icon: React.ElementType; label: string }> = {
   pdf: { icon: FileText, label: 'PDF' },
   excel: { icon: FileSpreadsheet, label: 'Excel' },
-  csv: { icon: Table2, label: 'CSV' },
+  csv: { icon: FileSpreadsheet, label: 'CSV' },
 };
+
+// Reconciliation types for the multi-select
+const reconciliationTypes = [
+  { label: 'Booking vs Invoice', value: 'booking_invoice' },
+  { label: 'Supplier Statement', value: 'supplier_statement' },
+  { label: 'Cancellation vs Credit', value: 'cancellation_credit' },
+  { label: 'Agent Master', value: 'agent_master' },
+  { label: 'Payment Gateway', value: 'payment_gateway' },
+  { label: 'Commission Earned', value: 'commission_earned' },
+];
 
 export function ReportGenerateDialog({
   report,
@@ -43,7 +52,7 @@ export function ReportGenerateDialog({
     to: new Date(),
   });
   const [selectedFormat, setSelectedFormat] = useState<ReportFormat>('pdf');
-  const [paramValues, setParamValues] = useState<Record<string, string | string[]>>({});
+  const [selectedReconTypes, setSelectedReconTypes] = useState<string[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
 
   const handleGenerate = async () => {
@@ -57,9 +66,11 @@ export function ReportGenerateDialog({
         parameters['date-range'] = `${format(dateRange.from, 'MMM d, yyyy')} - ${format(dateRange.to, 'MMM d, yyyy')}`;
       }
       
-      Object.entries(paramValues).forEach(([key, value]) => {
-        parameters[key] = Array.isArray(value) ? value.join(', ') : value;
-      });
+      if (selectedReconTypes.length > 0) {
+        parameters['recon-type'] = selectedReconTypes
+          .map(v => reconciliationTypes.find(t => t.value === v)?.label || v)
+          .join(', ');
+      }
 
       await onGenerate(report.id, selectedFormat, parameters);
       onOpenChange(false);
@@ -68,23 +79,25 @@ export function ReportGenerateDialog({
     }
   };
 
-  const handleParamChange = (paramId: string, value: string | string[]) => {
-    setParamValues(prev => ({ ...prev, [paramId]: value }));
+  const handleReconTypeToggle = (value: string) => {
+    setSelectedReconTypes(prev => 
+      prev.includes(value) 
+        ? prev.filter(v => v !== value)
+        : [...prev, value]
+    );
   };
 
-  const handleMultiSelectToggle = (paramId: string, optionValue: string) => {
-    const currentValues = (paramValues[paramId] as string[]) || [];
-    const newValues = currentValues.includes(optionValue)
-      ? currentValues.filter(v => v !== optionValue)
-      : [...currentValues, optionValue];
-    handleParamChange(paramId, newValues);
-  };
+  // Check if this report has reconciliation type parameter
+  const hasReconTypeParam = report?.parameters.some(p => p.id === 'recon-type');
 
   if (!report) return null;
 
+  // Only show formats that the report supports
+  const availableFormats = report.formats.filter(f => f === 'pdf' || f === 'excel');
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
           <DialogTitle>Generate Report</DialogTitle>
           <DialogDescription>
@@ -109,11 +122,11 @@ export function ReportGenerateDialog({
                   {dateRange?.from ? (
                     dateRange.to ? (
                       <>
-                        {format(dateRange.from, "LLL dd, y")} -{" "}
-                        {format(dateRange.to, "LLL dd, y")}
+                        {format(dateRange.from, "MMM d, yyyy")} -{" "}
+                        {format(dateRange.to, "MMM d, yyyy")}
                       </>
                     ) : (
-                      format(dateRange.from, "LLL dd, y")
+                      format(dateRange.from, "MMM d, yyyy")
                     )
                   ) : (
                     <span>Pick a date range</span>
@@ -128,63 +141,41 @@ export function ReportGenerateDialog({
                   selected={dateRange}
                   onSelect={setDateRange}
                   numberOfMonths={2}
+                  className="pointer-events-auto"
                 />
               </PopoverContent>
             </Popover>
           </div>
 
-          {/* Dynamic parameters */}
-          {report.parameters
-            .filter(p => p.type !== 'date-range')
-            .map(param => (
-              <div key={param.id} className="space-y-2">
-                <Label>{param.name}</Label>
-                
-                {param.type === 'select' && param.options && (
-                  <Select
-                    value={(paramValues[param.id] as string) || ''}
-                    onValueChange={(value) => handleParamChange(param.id, value)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder={`Select ${param.name.toLowerCase()}`} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {param.options.map(opt => (
-                        <SelectItem key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-
-                {param.type === 'multi-select' && param.options && (
-                  <div className="grid grid-cols-2 gap-2">
-                    {param.options.map(opt => (
-                      <div key={opt.value} className="flex items-center space-x-2">
-                        <Checkbox
-                          id={`${param.id}-${opt.value}`}
-                          checked={((paramValues[param.id] as string[]) || []).includes(opt.value)}
-                          onCheckedChange={() => handleMultiSelectToggle(param.id, opt.value)}
-                        />
-                        <label
-                          htmlFor={`${param.id}-${opt.value}`}
-                          className="text-sm cursor-pointer"
-                        >
-                          {opt.label}
-                        </label>
-                      </div>
-                    ))}
+          {/* Reconciliation Type - only show if report has this parameter */}
+          {hasReconTypeParam && (
+            <div className="space-y-3">
+              <Label>Reconciliation Type</Label>
+              <div className="grid grid-cols-2 gap-3">
+                {reconciliationTypes.map(type => (
+                  <div key={type.value} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={`recon-${type.value}`}
+                      checked={selectedReconTypes.includes(type.value)}
+                      onCheckedChange={() => handleReconTypeToggle(type.value)}
+                    />
+                    <label
+                      htmlFor={`recon-${type.value}`}
+                      className="text-sm cursor-pointer leading-tight"
+                    >
+                      {type.label}
+                    </label>
                   </div>
-                )}
+                ))}
               </div>
-            ))}
+            </div>
+          )}
 
-          {/* Format selection */}
+          {/* Output Format */}
           <div className="space-y-2">
             <Label>Output Format</Label>
             <div className="flex gap-2">
-              {report.formats.map(fmt => {
+              {availableFormats.map(fmt => {
                 const config = formatConfig[fmt];
                 const Icon = config.icon;
                 return (
