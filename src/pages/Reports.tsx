@@ -1,18 +1,11 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table,
   TableBody,
@@ -22,44 +15,58 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ReportGenerateDialog } from "@/components/reports/ReportGenerateDialog";
-import { reportService, ReportTemplate, ReportFormat, GeneratedReport } from "@/services/report-service";
+import { reportService, ReportTemplate, ReportFormat, ReportCategory, GeneratedReport } from "@/services/report-service";
 import { toast } from "sonner";
 import { 
   Download, 
   Clock,
-  CalendarIcon,
-  CheckCircle2,
-  AlertTriangle,
-  TrendingUp,
-  TrendingDown,
-  Layers,
-  Shield,
-  Search,
-  SlidersHorizontal,
-  MoreHorizontal,
+  CalendarDays,
+  Play,
   FileText,
+  FileSpreadsheet,
+  Table2,
+  BarChart3,
+  AlertTriangle,
+  Shield,
+  TrendingUp,
+  IndianRupee,
+  CheckCircle2,
+  Loader2,
+  XCircle,
 } from "lucide-react";
-import { format } from "date-fns";
+import { formatDistanceToNow, format } from "date-fns";
 import { cn } from "@/lib/utils";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  ResponsiveContainer,
-  Legend,
-  PieChart,
-  Pie,
-  Cell,
-} from "recharts";
+
+const categoryConfig: Record<ReportCategory, { label: string; icon: React.ElementType; variant: 'default' | 'secondary' | 'outline' | 'destructive' }> = {
+  reconciliation: { label: 'Reconciliation', icon: BarChart3, variant: 'secondary' },
+  exception: { label: 'Exception', icon: AlertTriangle, variant: 'outline' },
+  compliance: { label: 'Compliance', icon: Shield, variant: 'outline' },
+  performance: { label: 'Performance', icon: TrendingUp, variant: 'outline' },
+  financial: { label: 'Financial', icon: IndianRupee, variant: 'outline' },
+};
+
+const formatIcons: Record<ReportFormat, React.ElementType> = {
+  pdf: FileText,
+  excel: FileSpreadsheet,
+  csv: Table2,
+};
+
+const frequencyIcons: Record<string, React.ElementType> = {
+  daily: CalendarDays,
+  weekly: CalendarDays,
+  monthly: CalendarDays,
+  'on-demand': Play,
+};
 
 export default function Reports() {
   const [selectedReport, setSelectedReport] = useState<ReportTemplate | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [activeTab, setActiveTab] = useState<'templates' | 'generated'>('templates');
+  const [activeCategory, setActiveCategory] = useState<'all' | ReportCategory>('all');
 
   const { 
-    data: templates, 
+    data: templates,
+    isLoading: templatesLoading,
   } = useQuery({
     queryKey: ['report-templates'],
     queryFn: () => reportService.getReportTemplates(),
@@ -82,6 +89,11 @@ export default function Reports() {
     queryFn: () => reportService.getReportMetrics(),
   });
 
+  const handleGenerateClick = (report: ReportTemplate) => {
+    setSelectedReport(report);
+    setDialogOpen(true);
+  };
+
   const handleGenerateSubmit = async (templateId: string, format: ReportFormat, parameters: Record<string, string>) => {
     const result = await reportService.generateReport(templateId, format, parameters);
     if (result.success) {
@@ -99,396 +111,359 @@ export default function Reports() {
     }
   };
 
-  const filteredReports = generatedReports?.filter(r => 
-    r.templateName.toLowerCase().includes(searchQuery.toLowerCase())
-  ) || [];
+  // Calculate category counts
+  const categoryCounts = useMemo(() => {
+    if (!templates) return { all: 0, reconciliation: 0, exception: 0, compliance: 0, performance: 0, financial: 0 };
+    return {
+      all: templates.length,
+      reconciliation: templates.filter(t => t.category === 'reconciliation').length,
+      exception: templates.filter(t => t.category === 'exception').length,
+      compliance: templates.filter(t => t.category === 'compliance').length,
+      performance: templates.filter(t => t.category === 'performance').length,
+      financial: templates.filter(t => t.category === 'financial').length,
+    };
+  }, [templates]);
 
-  const totalExceptions = metrics?.openExceptions || 0;
+  // Filter templates by category
+  const filteredTemplates = useMemo(() => {
+    if (!templates) return [];
+    if (activeCategory === 'all') return templates;
+    return templates.filter(t => t.category === activeCategory);
+  }, [templates, activeCategory]);
 
   return (
     <AppLayout>
       <div className="p-6 space-y-6 animate-fade-up">
         {/* Header */}
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight">Reporting & Insights</h1>
-            <p className="text-muted-foreground mt-1">
-              Monitor reconciliation health and generate enterprise reports.
-            </p>
-          </div>
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight">Reports</h1>
+          <p className="text-muted-foreground mt-1">
+            Generate and export reconciliation reports and analytics.
+          </p>
         </div>
 
-        {/* Filters Row */}
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-4">
-              <div>
-                <p className="text-xs text-muted-foreground uppercase mb-1.5">Date Range</p>
-                <Button variant="outline" className="gap-2 w-[160px] justify-start">
-                  <CalendarIcon className="h-4 w-4" />
-                  Last 30 Days
-                </Button>
+        {/* KPI Stats Row */}
+        <div className="flex items-stretch gap-4">
+          {/* Total Generated */}
+          <Card className="flex-1">
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
+                <BarChart3 className="h-5 w-5 text-muted-foreground" />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground uppercase mb-1.5">Entity</p>
-                <Select defaultValue="all">
-                  <SelectTrigger className="w-[150px]">
-                    <SelectValue placeholder="All Entities" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Entities</SelectItem>
-                    <SelectItem value="us">US Operations</SelectItem>
-                    <SelectItem value="eu">EU Operations</SelectItem>
-                    <SelectItem value="apac">APAC</SelectItem>
-                  </SelectContent>
-                </Select>
+                {metricsLoading ? (
+                  <Skeleton className="h-7 w-16" />
+                ) : (
+                  <p className="text-2xl font-bold">{metrics?.totalReportsGenerated?.toLocaleString() || '0'}</p>
+                )}
+                <p className="text-xs text-muted-foreground">Total Generated</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* This Month */}
+          <Card className="flex-1">
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
+                <CalendarDays className="h-5 w-5 text-muted-foreground" />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground uppercase mb-1.5">Account Type</p>
-                <Select defaultValue="all">
-                  <SelectTrigger className="w-[150px]">
-                    <SelectValue placeholder="All Accounts" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Accounts</SelectItem>
-                    <SelectItem value="payroll">Payroll</SelectItem>
-                    <SelectItem value="vendor">Vendor</SelectItem>
-                    <SelectItem value="treasury">Treasury</SelectItem>
-                  </SelectContent>
-                </Select>
+                {metricsLoading ? (
+                  <Skeleton className="h-7 w-12" />
+                ) : (
+                  <p className="text-2xl font-bold">{metrics?.reportsThisMonth || 0}</p>
+                )}
+                <p className="text-xs text-muted-foreground">This Month</p>
               </div>
-              <div className="ml-auto flex items-end gap-3">
-                <Button variant="outline" className="gap-2">
-                  <Clock className="h-4 w-4" />
-                  Schedule
-                </Button>
-                <Button className="gap-2">
-                  <Download className="h-4 w-4" />
-                  Export Report
-                </Button>
+            </CardContent>
+          </Card>
+
+          {/* Avg. Time */}
+          <Card className="flex-1">
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
+                <Clock className="h-5 w-5 text-muted-foreground" />
               </div>
+              <div>
+                {metricsLoading ? (
+                  <Skeleton className="h-7 w-16" />
+                ) : (
+                  <p className="text-2xl font-bold">{metrics?.averageGenerationTime || '0 min'}</p>
+                )}
+                <p className="text-xs text-muted-foreground">Avg. Time</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Most Popular */}
+          <Card className="flex-1">
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
+                <FileText className="h-5 w-5 text-muted-foreground" />
+              </div>
+              <div>
+                {metricsLoading ? (
+                  <Skeleton className="h-7 w-32" />
+                ) : (
+                  <p className="text-lg font-semibold truncate max-w-[160px]">{metrics?.mostPopularReport || '-'}</p>
+                )}
+                <p className="text-xs text-muted-foreground">Most Popular</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Scheduled */}
+          <Card className="flex-1">
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
+                <CalendarDays className="h-5 w-5 text-muted-foreground" />
+              </div>
+              <div>
+                {metricsLoading ? (
+                  <Skeleton className="h-7 w-8" />
+                ) : (
+                  <p className="text-2xl font-bold">{metrics?.scheduledReports || 0}</p>
+                )}
+                <p className="text-xs text-muted-foreground">Scheduled</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Tabs */}
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'templates' | 'generated')}>
+          <TabsList className="bg-muted/50">
+            <TabsTrigger value="templates">Report Templates</TabsTrigger>
+            <TabsTrigger value="generated">Generated Reports</TabsTrigger>
+          </TabsList>
+        </Tabs>
+
+        {activeTab === 'templates' && (
+          <>
+            {/* Category Filter Pills */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <Button
+                variant={activeCategory === 'all' ? 'default' : 'outline'}
+                size="sm"
+                className="rounded-full"
+                onClick={() => setActiveCategory('all')}
+              >
+                <BarChart3 className="h-4 w-4 mr-1.5" />
+                All Reports
+                <Badge variant="secondary" className="ml-2 bg-background/20 text-inherit">
+                  {categoryCounts.all}
+                </Badge>
+              </Button>
+              {(Object.keys(categoryConfig) as ReportCategory[]).map(cat => {
+                const config = categoryConfig[cat];
+                const Icon = config.icon;
+                return (
+                  <Button
+                    key={cat}
+                    variant={activeCategory === cat ? 'default' : 'outline'}
+                    size="sm"
+                    className="rounded-full"
+                    onClick={() => setActiveCategory(cat)}
+                  >
+                    <Icon className="h-4 w-4 mr-1.5" />
+                    {config.label}
+                    <span className="ml-2 text-muted-foreground">{categoryCounts[cat]}</span>
+                  </Button>
+                );
+              })}
             </div>
-          </CardContent>
-        </Card>
 
-        {/* KPI Stats */}
-        <div className="grid gap-4 md:grid-cols-4">
-          {/* Match Rate */}
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">Match Rate</p>
-                  <div className="flex items-baseline gap-2 mt-1">
-                    <p className="text-3xl font-bold">{metrics?.matchRate || 0}%</p>
-                    {metricsLoading ? (
-                      <Skeleton className="h-4 w-12" />
-                    ) : (
-                      <span className={cn(
-                        "text-sm flex items-center gap-0.5",
-                        (metrics?.matchRateChange || 0) >= 0 ? "text-success" : "text-destructive"
-                      )}>
-                        {(metrics?.matchRateChange || 0) >= 0 ? (
-                          <TrendingUp className="h-3 w-3" />
-                        ) : (
-                          <TrendingDown className="h-3 w-3" />
-                        )}
-                        {Math.abs(metrics?.matchRateChange || 0)}%
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">vs. previous period</p>
-                </div>
-                <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
-                  <CheckCircle2 className="h-4 w-4 text-primary" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Total Volume */}
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">Total Volume</p>
-                  <div className="flex items-baseline gap-2 mt-1">
-                    <p className="text-3xl font-bold">{metrics?.totalVolume || '0'}</p>
-                    <span className="text-sm text-muted-foreground">— 0.0%</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">Transactions processed</p>
-                </div>
-                <div className="h-8 w-8 rounded-full bg-accent/10 flex items-center justify-center">
-                  <Layers className="h-4 w-4 text-accent-foreground" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Open Exceptions */}
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">Open Exceptions</p>
-                  <div className="flex items-baseline gap-2 mt-1">
-                    <p className="text-3xl font-bold">{metrics?.openExceptions || 0}</p>
-                    <span className="text-sm text-warning flex items-center gap-0.5">
-                      <TrendingUp className="h-3 w-3" />
-                      {metrics?.exceptionChange || 0}%
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">Requires attention</p>
-                </div>
-                <div className="h-8 w-8 rounded-full bg-warning/10 flex items-center justify-center">
-                  <AlertTriangle className="h-4 w-4 text-warning" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* SLA Adherence */}
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">SLA Adherence</p>
-                  <div className="flex items-baseline gap-2 mt-1">
-                    <p className="text-3xl font-bold">{metrics?.slaAdherence || 0}%</p>
-                    <Badge variant="outline" className="bg-success/10 text-success border-success/30 text-xs">
-                      <CheckCircle2 className="h-3 w-3 mr-1" />
-                      Target Met
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">{metrics?.slaTarget || 99}% target</p>
-                </div>
-                <div className="h-8 w-8 rounded-full bg-success/10 flex items-center justify-center">
-                  <Shield className="h-4 w-4 text-success" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Charts Row */}
-        <div className="grid gap-4 lg:grid-cols-5">
-          {/* Daily Reconciliation Volume */}
-          <Card className="lg:col-span-3">
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="text-base">Daily Reconciliation Volume</CardTitle>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Matched vs Unmatched transactions (Last 7 Days)
-                  </p>
-                </div>
-                <Button variant="ghost" size="icon">
-                  <MoreHorizontal className="h-4 w-4" />
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="h-[280px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={metrics?.dailyVolume || []}>
-                    <XAxis 
-                      dataKey="day" 
-                      axisLine={false} 
-                      tickLine={false}
-                      tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
-                    />
-                    <YAxis 
-                      axisLine={false} 
-                      tickLine={false}
-                      tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
-                      tickFormatter={(value) => `${(value / 1000).toFixed(1)}k`}
-                    />
-                    <Bar 
-                      dataKey="matched" 
-                      fill="hsl(var(--primary))" 
-                      radius={[4, 4, 0, 0]}
-                      name="Auto-Matched"
-                    />
-                    <Bar 
-                      dataKey="unmatched" 
-                      fill="hsl(var(--warning))" 
-                      radius={[4, 4, 0, 0]}
-                      name="Unmatched"
-                    />
-                    <Legend 
-                      wrapperStyle={{ paddingTop: '20px' }}
-                      formatter={(value) => <span className="text-sm text-muted-foreground">{value}</span>}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Exception Aging */}
-          <Card className="lg:col-span-2">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">Exception Aging</CardTitle>
-              <p className="text-xs text-muted-foreground">Breakdown by days outstanding</p>
-            </CardHeader>
-            <CardContent>
-              <div className="h-[200px] relative">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={metrics?.exceptionAging || []}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={80}
-                      dataKey="count"
-                      strokeWidth={0}
-                    >
-                      {(metrics?.exceptionAging || []).map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="text-center">
-                    <p className="text-3xl font-bold">{totalExceptions}</p>
-                    <p className="text-xs text-muted-foreground">Total</p>
-                  </div>
-                </div>
-              </div>
-              <div className="space-y-2 mt-4">
-                {(metrics?.exceptionAging || []).map((item, index) => (
-                  <div key={index} className="flex items-center justify-between text-sm">
-                    <div className="flex items-center gap-2">
-                      <div 
-                        className="h-3 w-3 rounded-sm" 
-                        style={{ backgroundColor: item.color }}
-                      />
-                      <span>{item.range}</span>
-                    </div>
-                    <span className="text-muted-foreground">{item.percentage}%</span>
-                  </div>
+            {/* Report Template Cards Grid */}
+            {templatesLoading ? (
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <Card key={i}>
+                    <CardContent className="p-5 space-y-4">
+                      <Skeleton className="h-5 w-3/4" />
+                      <Skeleton className="h-4 w-full" />
+                      <Skeleton className="h-4 w-2/3" />
+                      <Skeleton className="h-9 w-full" />
+                    </CardContent>
+                  </Card>
                 ))}
               </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Recent Reports Section */}
-        <Card>
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-base">Recent Reports</CardTitle>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Generated reports and available downloads
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search reports..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-9 w-[200px]"
-                  />
-                </div>
-                <Button variant="ghost" size="icon">
-                  <SlidersHorizontal className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="text-xs uppercase">Report Name</TableHead>
-                  <TableHead className="text-xs uppercase">Generated</TableHead>
-                  <TableHead className="text-xs uppercase">Format</TableHead>
-                  <TableHead className="text-xs uppercase">Status</TableHead>
-                  <TableHead className="text-xs uppercase text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {reportsLoading ? (
-                  Array.from({ length: 3 }).map((_, i) => (
-                    <TableRow key={i}>
-                      <TableCell><Skeleton className="h-4 w-40" /></TableCell>
-                      <TableCell><Skeleton className="h-4 w-24" /></TableCell>
-                      <TableCell><Skeleton className="h-4 w-16" /></TableCell>
-                      <TableCell><Skeleton className="h-4 w-20" /></TableCell>
-                      <TableCell><Skeleton className="h-4 w-16 ml-auto" /></TableCell>
-                    </TableRow>
-                  ))
-                ) : filteredReports.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                      No reports found
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredReports.map((report) => (
-                    <TableRow key={report.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <div className="h-8 w-8 rounded bg-muted flex items-center justify-center">
-                            <FileText className="h-4 w-4 text-muted-foreground" />
-                          </div>
-                          <div>
-                            <p className="font-medium text-sm">{report.templateName}</p>
-                            <p className="text-xs text-muted-foreground">
-                              by {report.generatedBy}
-                            </p>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {filteredTemplates.map(template => {
+                  const catConfig = categoryConfig[template.category];
+                  const FreqIcon = frequencyIcons[template.frequency] || CalendarDays;
+                  
+                  return (
+                    <Card key={template.id} className="flex flex-col">
+                      <CardContent className="p-5 flex flex-col flex-1">
+                        {/* Header */}
+                        <div className="flex items-start justify-between gap-2 mb-2">
+                          <h3 className="font-semibold text-base">{template.name}</h3>
+                          <Badge variant={catConfig.variant} className="shrink-0 text-xs">
+                            {catConfig.label}
+                          </Badge>
+                        </div>
+                        
+                        {/* Description */}
+                        <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
+                          {template.description}
+                        </p>
+                        
+                        {/* Meta Row */}
+                        <div className="flex items-center gap-4 text-sm text-muted-foreground mb-3">
+                          <span className="flex items-center gap-1.5">
+                            <FreqIcon className="h-3.5 w-3.5" />
+                            {template.frequency.charAt(0).toUpperCase() + template.frequency.slice(1)}
+                          </span>
+                          <span className="flex items-center gap-1.5">
+                            <Clock className="h-3.5 w-3.5" />
+                            {template.estimatedTime}
+                          </span>
+                        </div>
+                        
+                        {/* Formats */}
+                        <div className="flex items-center gap-2 mb-3">
+                          <span className="text-xs text-muted-foreground">Formats:</span>
+                          <div className="flex gap-1.5">
+                            {template.formats.map(fmt => {
+                              const Icon = formatIcons[fmt];
+                              return (
+                                <Badge key={fmt} variant="outline" className="text-xs px-2 py-0.5 gap-1">
+                                  <Icon className="h-3 w-3" />
+                                  {fmt.toUpperCase()}
+                                </Badge>
+                              );
+                            })}
                           </div>
                         </div>
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {format(new Date(report.generatedAt), 'MMM d, yyyy HH:mm')}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="uppercase text-xs">
-                          {report.format}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        {report.status === 'completed' ? (
-                          <Badge variant="outline" className="bg-success/10 text-success border-success/30">
-                            <CheckCircle2 className="h-3 w-3 mr-1" />
-                            Completed
-                          </Badge>
-                        ) : report.status === 'generating' ? (
-                          <Badge variant="outline" className="bg-warning/10 text-warning border-warning/30">
-                            <Clock className="h-3 w-3 mr-1 animate-spin" />
-                            Generating
-                          </Badge>
-                        ) : (
-                          <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/30">
-                            Failed
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {report.status === 'completed' && (
-                          <Button 
-                            variant="ghost" 
-                            size="sm"
-                            onClick={() => handleDownload(report.id)}
-                          >
-                            <Download className="h-4 w-4 mr-2" />
-                            Download
-                          </Button>
-                        )}
+                        
+                        {/* Last Generated */}
+                        <p className="text-xs text-muted-foreground mb-4">
+                          {template.lastGenerated 
+                            ? `Last generated ${formatDistanceToNow(new Date(template.lastGenerated), { addSuffix: true })}`
+                            : 'Never generated'
+                          }
+                        </p>
+                        
+                        {/* Generate Button */}
+                        <Button 
+                          className="w-full mt-auto gap-2"
+                          onClick={() => handleGenerateClick(template)}
+                        >
+                          <Play className="h-4 w-4" />
+                          Generate Report
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        )}
+
+        {activeTab === 'generated' && (
+          <Card>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="text-xs uppercase">Report Name</TableHead>
+                    <TableHead className="text-xs uppercase">Generated</TableHead>
+                    <TableHead className="text-xs uppercase">Generated By</TableHead>
+                    <TableHead className="text-xs uppercase">Format</TableHead>
+                    <TableHead className="text-xs uppercase">Status</TableHead>
+                    <TableHead className="text-xs uppercase text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {reportsLoading ? (
+                    Array.from({ length: 4 }).map((_, i) => (
+                      <TableRow key={i}>
+                        <TableCell><Skeleton className="h-4 w-40" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-16 ml-auto" /></TableCell>
+                      </TableRow>
+                    ))
+                  ) : !generatedReports?.length ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                        No reports generated yet
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+                  ) : (
+                    generatedReports.map((report) => {
+                      const FormatIcon = formatIcons[report.format];
+                      return (
+                        <TableRow key={report.id}>
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              <div className="h-8 w-8 rounded bg-muted flex items-center justify-center">
+                                <FormatIcon className="h-4 w-4 text-muted-foreground" />
+                              </div>
+                              <div>
+                                <p className="font-medium">{report.templateName}</p>
+                                {report.fileSize && (
+                                  <p className="text-xs text-muted-foreground">{report.fileSize}</p>
+                                )}
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {format(new Date(report.generatedAt), 'MMM d, yyyy h:mm a')}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {report.generatedBy}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className="text-xs">
+                              {report.format.toUpperCase()}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            {report.status === 'completed' && (
+                              <Badge variant="outline" className="text-success border-success/30 bg-success/10 gap-1">
+                                <CheckCircle2 className="h-3 w-3" />
+                                Completed
+                              </Badge>
+                            )}
+                            {report.status === 'generating' && (
+                              <Badge variant="outline" className="text-warning border-warning/30 bg-warning/10 gap-1">
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                                Generating
+                              </Badge>
+                            )}
+                            {report.status === 'failed' && (
+                              <Badge variant="outline" className="text-destructive border-destructive/30 bg-destructive/10 gap-1">
+                                <XCircle className="h-3 w-3" />
+                                Failed
+                              </Badge>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="gap-1.5"
+                              onClick={() => handleDownload(report.id)}
+                              disabled={report.status !== 'completed'}
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                              Download
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Generate Dialog */}
         <ReportGenerateDialog
