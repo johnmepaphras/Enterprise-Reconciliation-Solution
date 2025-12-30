@@ -4,14 +4,16 @@ import {
   ReconciliationFilters,
   MatchedRecord,
   UnmatchedRecord,
-  VarianceRecord
+  VarianceRecord,
+  ReconciliationType
 } from "@/types/reconciliation";
 import { 
   mockReconciliationJobs, 
   mockReconciliationResults,
   mockMatchedRecords,
   mockUnmatchedRecords,
-  mockVarianceRecords
+  mockVarianceRecords,
+  getRecordsByType
 } from "@/data/mock-reconciliations";
 
 // Simulated network delay
@@ -52,7 +54,6 @@ export const reconciliationService = {
 
   async getMatchedRecords(jobId: string): Promise<MatchedRecord[]> {
     await delay(200);
-    // Return mock data for completed jobs
     if (mockReconciliationResults[jobId]) {
       return mockMatchedRecords;
     }
@@ -73,6 +74,12 @@ export const reconciliationService = {
       return mockVarianceRecords;
     }
     return [];
+  },
+
+  // NEW: Get type-specific records for a job
+  async getTypeSpecificRecords(jobId: string, type: ReconciliationType) {
+    await delay(200);
+    return getRecordsByType(type);
   },
 
   async runJob(jobId: string): Promise<{ success: boolean; message: string }> {
