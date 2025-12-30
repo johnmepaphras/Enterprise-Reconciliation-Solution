@@ -13,11 +13,13 @@ import {
   XCircle,
   ChevronDown,
   ChevronUp,
+  Maximize2,
 } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { reconciliationService } from "@/services/reconciliation-service";
 import { ReconciliationRecordsTable } from "./ReconciliationRecordsTable";
+import { ReconciliationRecordsDialog } from "./ReconciliationRecordsDialog";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 interface ReconciliationDetailPanelProps {
@@ -40,6 +42,7 @@ export function ReconciliationDetailPanel({
   const [isExceptionsExpanded, setIsExceptionsExpanded] = useState(true);
   const [isConfigExpanded, setIsConfigExpanded] = useState(false);
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
+  const [isWorksheetOpen, setIsWorksheetOpen] = useState(false);
 
   const matchedPercent = job.matchRate || 0;
   const exceptionsPercent = 100 - matchedPercent;
@@ -78,7 +81,7 @@ export function ReconciliationDetailPanel({
   };
 
   return (
-    <div className="w-[600px] border-l border-border bg-card flex flex-col h-full">
+    <div className="w-[720px] border-l border-border bg-card flex flex-col h-full">
       <ScrollArea className="flex-1">
         <div className="p-6 space-y-4">
           {/* Header */}
@@ -194,10 +197,23 @@ export function ReconciliationDetailPanel({
           {/* Detailed Records Table - NEW */}
           {job.status === "completed" && (
             <Collapsible open={isRecordsExpanded} onOpenChange={setIsRecordsExpanded}>
-              <CollapsibleTrigger className="flex items-center justify-between w-full py-2 hover:bg-muted/50 rounded-md px-2 -mx-2">
-                <h3 className="font-medium">Detailed Records</h3>
-                {isRecordsExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-              </CollapsibleTrigger>
+              <div className="flex items-center justify-between">
+                <CollapsibleTrigger className="flex items-center justify-between flex-1 py-2 hover:bg-muted/50 rounded-md px-2 -mx-2">
+                  <h3 className="font-medium">Detailed Records</h3>
+                  {isRecordsExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                </CollapsibleTrigger>
+                {records && (
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="ml-2 text-xs"
+                    onClick={() => setIsWorksheetOpen(true)}
+                  >
+                    <Maximize2 className="h-3 w-3 mr-1" />
+                    Expand
+                  </Button>
+                )}
+              </div>
               <CollapsibleContent className="pt-2">
                 {isLoadingRecords ? (
                   <div className="flex items-center justify-center py-8">
@@ -215,6 +231,16 @@ export function ReconciliationDetailPanel({
                 )}
               </CollapsibleContent>
             </Collapsible>
+          )}
+
+          {/* Worksheet Dialog */}
+          {records && (
+            <ReconciliationRecordsDialog
+              open={isWorksheetOpen}
+              onOpenChange={setIsWorksheetOpen}
+              job={job}
+              records={records}
+            />
           )}
 
           {/* Exception Analysis - Collapsible */}
