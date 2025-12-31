@@ -178,23 +178,18 @@ export default function Login() {
           <Card className="border-dashed border-border/70 bg-muted/30">
             <CardContent className="py-4">
               <p className="text-xs text-muted-foreground text-center mb-3">
-                Demo Accounts (click to populate)
+                Demo Account (click to populate)
               </p>
-              <div className="flex flex-wrap justify-center gap-2">
-                {(Object.keys(demoCredentials) as Array<keyof typeof demoCredentials>).map(
-                  (role) => (
-                    <Button
-                      key={role}
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 text-xs capitalize"
-                      onClick={() => handleDemoLogin(role)}
-                      disabled={isLoading}
-                    >
-                      {role}
-                    </Button>
-                  )
-                )}
+              <div className="flex justify-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 text-xs"
+                  onClick={() => handleDemoLogin("admin")}
+                  disabled={isLoading}
+                >
+                  Admin Login
+                </Button>
               </div>
             </CardContent>
           </Card>
