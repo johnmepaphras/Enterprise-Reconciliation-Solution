@@ -81,7 +81,7 @@ export function ReconciliationDetailPanel({
   };
 
   return (
-    <div className="w-[720px] border-l border-border bg-card flex flex-col h-full">
+    <div className="w-[480px] min-w-[480px] border-l border-border bg-card flex flex-col h-full">
       <ScrollArea className="flex-1">
         <div className="p-6 space-y-4">
           {/* Header */}
