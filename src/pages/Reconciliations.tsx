@@ -86,10 +86,10 @@ export default function Reconciliations() {
 
   return (
     <AppLayout>
-      <div className="flex h-[calc(100vh-4rem)]">
+      <div className="flex h-[calc(100vh-4rem)] w-full">
         {/* Main Content */}
-        <div className={`flex-1 overflow-auto transition-all ${selectedJob ? 'pr-0' : ''}`}>
-          <div className="p-6 space-y-6 animate-fade-up">
+        <div className={`flex-1 min-w-0 overflow-auto transition-all ${selectedJob ? 'max-w-[calc(100%-480px)]' : ''}`}>
+          <div className="p-4 lg:p-6 space-y-6 animate-fade-up">
             {/* Header */}
             <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
               <div>
