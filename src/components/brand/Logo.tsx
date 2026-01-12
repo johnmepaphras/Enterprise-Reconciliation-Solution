@@ -1,65 +1,52 @@
 import { cn } from "@/lib/utils";
 import { brandConfig } from "@/config/brand";
-import reconiqIcon from "@/assets/reconiq-icon.png";
+import ixigoLogo from "@/assets/ixigo-logo.png";
 
 interface LogoProps {
   variant?: "full" | "icon" | "wordmark";
-  size?: "sm" | "md" | "lg" | "xl";
-  theme?: "light" | "dark" | "auto";
+  size?: "sm" | "md" | "lg";
   className?: string;
 }
 
 const sizeClasses = {
-  sm: { icon: "h-7 w-7", text: "text-lg", gap: "gap-2" },
-  md: { icon: "h-8 w-8", text: "text-xl", gap: "gap-2" },
-  lg: { icon: "h-10 w-10", text: "text-2xl", gap: "gap-3" },
-  xl: { icon: "h-12 w-12", text: "text-3xl", gap: "gap-3" },
+  sm: { logo: "h-6", text: "text-lg" },
+  md: { logo: "h-8", text: "text-xl" },
+  lg: { logo: "h-10", text: "text-2xl" },
 };
 
-function LogoIcon({ className }: { className?: string }) {
+function LogoImage({ className }: { className?: string }) {
   return (
     <img
-      src={reconiqIcon}
+      src={ixigoLogo}
       alt={brandConfig.name}
       className={cn("object-contain", className)}
     />
   );
 }
 
-interface WordmarkProps {
-  className?: string;
-  theme?: "light" | "dark" | "auto";
-}
-
-function LogoWordmark({ className, theme = "auto" }: WordmarkProps) {
-  // For dark backgrounds (sidebar), use white text for "Recon"
-  // For light backgrounds, use foreground color
-  const reconColor = theme === "dark" ? "text-white" : "text-foreground";
-  
+function LogoWordmark({ className }: { className?: string }) {
   return (
-    <span className={cn("font-bold tracking-tight", className)}>
-      <span className={reconColor}>Recon</span>
-      <span className="text-primary">IQ</span>
+    <span className={cn("font-semibold tracking-tight text-foreground", className)}>
+      {brandConfig.tagline}
     </span>
   );
 }
 
-export function Logo({ variant = "full", size = "md", theme = "auto", className }: LogoProps) {
+export function Logo({ variant = "full", size = "md", className }: LogoProps) {
   const sizes = sizeClasses[size];
 
   if (variant === "icon") {
-    return <LogoIcon className={cn(sizes.icon, className)} />;
+    return <LogoImage className={cn(sizes.logo, className)} />;
   }
 
   if (variant === "wordmark") {
-    return <LogoWordmark className={cn(sizes.text, className)} theme={theme} />;
+    return <LogoWordmark className={cn(sizes.text, className)} />;
   }
 
-  // Full variant: icon + wordmark
+  // Full variant: logo image + tagline
   return (
-    <div className={cn("flex items-center", sizes.gap, className)}>
-      <LogoIcon className={sizes.icon} />
-      <LogoWordmark className={sizes.text} theme={theme} />
+    <div className={cn("flex items-center gap-3", className)}>
+      <LogoImage className={sizes.logo} />
     </div>
   );
 }
