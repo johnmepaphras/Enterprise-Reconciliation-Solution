@@ -5,6 +5,7 @@ import reconiqIcon from "@/assets/reconiq-icon.png";
 interface LogoProps {
   variant?: "full" | "icon" | "wordmark";
   size?: "sm" | "md" | "lg" | "xl";
+  theme?: "light" | "dark" | "auto";
   className?: string;
 }
 
@@ -25,16 +26,25 @@ function LogoIcon({ className }: { className?: string }) {
   );
 }
 
-function LogoWordmark({ className }: { className?: string }) {
+interface WordmarkProps {
+  className?: string;
+  theme?: "light" | "dark" | "auto";
+}
+
+function LogoWordmark({ className, theme = "auto" }: WordmarkProps) {
+  // For dark backgrounds (sidebar), use white text for "Recon"
+  // For light backgrounds, use foreground color
+  const reconColor = theme === "dark" ? "text-white" : "text-foreground";
+  
   return (
     <span className={cn("font-bold tracking-tight", className)}>
-      <span className="text-foreground">Recon</span>
+      <span className={reconColor}>Recon</span>
       <span className="text-primary">IQ</span>
     </span>
   );
 }
 
-export function Logo({ variant = "full", size = "md", className }: LogoProps) {
+export function Logo({ variant = "full", size = "md", theme = "auto", className }: LogoProps) {
   const sizes = sizeClasses[size];
 
   if (variant === "icon") {
@@ -42,14 +52,14 @@ export function Logo({ variant = "full", size = "md", className }: LogoProps) {
   }
 
   if (variant === "wordmark") {
-    return <LogoWordmark className={cn(sizes.text, className)} />;
+    return <LogoWordmark className={cn(sizes.text, className)} theme={theme} />;
   }
 
   // Full variant: icon + wordmark
   return (
     <div className={cn("flex items-center", sizes.gap, className)}>
       <LogoIcon className={sizes.icon} />
-      <LogoWordmark className={sizes.text} />
+      <LogoWordmark className={sizes.text} theme={theme} />
     </div>
   );
 }
