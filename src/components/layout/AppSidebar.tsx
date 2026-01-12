@@ -88,7 +88,8 @@ export function AppSidebar() {
         <div className="flex h-14 items-center px-4">
           <Logo 
             size="sm" 
-            variant={isCollapsed ? "icon" : "full"} 
+            variant={isCollapsed ? "icon" : "full"}
+            theme="dark"
           />
         </div>
       </SidebarHeader>
@@ -113,7 +114,7 @@ export function AppSidebar() {
 
       <SidebarFooter className="border-t border-sidebar-border">
         <div className="p-4 text-xs text-sidebar-foreground/60">
-          {!isCollapsed && <span>© 2024 Ixigo IQ</span>}
+          {!isCollapsed && <span>© 2024 ReconIQ</span>}
         </div>
       </SidebarFooter>
     </Sidebar>
