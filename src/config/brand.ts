@@ -1,8 +1,8 @@
-// Ixigo IQ Brand Configuration
+// ReconIQ Brand Configuration
 // Config-driven branding for white-label support
 
 export const brandConfig = {
-  name: "Ixigo IQ",
+  name: "ReconIQ",
   tagline: "Enterprise Reconciliation Platform",
   description: "Reconcile financial, operational, and transactional data with precision.",
   
@@ -20,7 +20,7 @@ export const brandConfig = {
 
   // Support info (mock)
   support: {
-    email: "support@ixigoiq.com",
+    email: "support@reconiq.com",
   },
 } as const;
 
